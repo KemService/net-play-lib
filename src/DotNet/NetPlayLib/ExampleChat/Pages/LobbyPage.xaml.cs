@@ -31,6 +31,15 @@ public partial class LobbyPage : UserControl, IPage
 
     public void Refresh()
     {
+        TitleText.Text = state.Page switch
+        {
+            AppPage.Team => "Đội",
+            AppPage.Custom => "Phòng tự tạo",
+            _ => "Chơi đơn"
+        };
+        Ui.Show(SoloPanel, state.Page == AppPage.Solo);
+        Ui.Show(TeamPanel, state.Page == AppPage.Team);
+        Ui.Show(CustomPanel, state.Page == AppPage.Custom);
         Ui.Show(OfflinePanel, state.Matchmaking is null);
         Ui.Show(OnlinePanel, state.Matchmaking is not null);
 

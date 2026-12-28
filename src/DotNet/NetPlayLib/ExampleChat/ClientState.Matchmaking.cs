@@ -101,7 +101,7 @@ public sealed partial class ClientState
         var code = Games.FirstOrDefault(game => game.GameCode == Settings.GameCode)?.GameCode
                    ?? Games.FirstOrDefault()?.GameCode;
         if (code is null)
-            Log("Server chưa bật game nào.");
+            Alert("Server chưa bật game nào.");
         else
             await SelectGameAsync(code);
     }
@@ -147,7 +147,7 @@ public sealed partial class ClientState
         catch (Exception error)
         {
             if (Matchmaking == source)
-                Log($"Mất kết nối matchmaking. {Ui.Describe(error)}");
+                Alert($"Mất kết nối matchmaking. {Ui.Describe(error)}");
         }
 
         if (Matchmaking == source)
@@ -171,7 +171,7 @@ public sealed partial class ClientState
                 break;
             case MatchFailed failed:
                 Queued = null;
-                Log($"Tìm trận thất bại: {failed.ErrorCode} {failed.ErrorMessage}");
+                Alert($"Tìm trận thất bại: {failed.ErrorCode} {failed.ErrorMessage}");
                 break;
             case TeamSnapshot team:
                 Team = team;
@@ -180,9 +180,9 @@ public sealed partial class ClientState
                 if (team.State == "waiting")
                     Queued = null;
                 if (team.StartError is { Length: > 0 } startError)
-                    Log($"Đội không tìm trận được: {startError}");
+                    Alert($"Đội không tìm trận được: {startError}");
                 if (team.State == "ready")
-                    Overlay = Overlay.None;
+                    Page = AppPage.Team;
                 break;
             case TeamInvite invite:
                 TeamCode = invite.InviteCode;
@@ -194,9 +194,11 @@ public sealed partial class ClientState
                 Log($"Đã rời đội. {left.Reason}");
                 break;
             case CustomRoomSnapshot room:
+                if (CustomRoom is { } previous && previous.CustomMatchId != room.CustomMatchId)
+                    RoomCode = null;
                 CustomRoom = room;
                 if (room.State == "ready")
-                    Overlay = Overlay.None;
+                    Page = AppPage.Custom;
                 break;
             case CustomRoomInvite invite:
                 RoomCode = invite.InviteCode;
@@ -207,14 +209,13 @@ public sealed partial class ClientState
                 Log($"Đã rời phòng custom ({left.Reason}).");
                 break;
             case CustomMatchStartFailed failed:
-                Log($"Không bắt đầu được: {failed.ErrorCode} {failed.ErrorMessage}");
+                Alert($"Không bắt đầu được: {failed.ErrorCode} {failed.ErrorMessage}");
                 break;
             case MatchmakingProtocolError error:
-                Log($"Lỗi {error.Action}: {error.ErrorCode} {error.ErrorMessage}");
+                Alert($"Lỗi {error.Action}: {error.ErrorCode} {error.ErrorMessage}");
                 break;
             case MatchFound match:
                 Queued = null;
-                Overlay = Overlay.None;
                 await JoinMatchAsync(match);
                 break;
             default:

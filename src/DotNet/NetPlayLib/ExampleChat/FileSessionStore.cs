@@ -65,18 +65,89 @@ internal sealed class FileSessionStore : ISessionStore, IDisposable
             ProtectedData.Unprotect(bytes, null, DataProtectionScope.CurrentUser));
     }
 
-    public async ValueTask SaveAsync(SessionData session, CancellationToken cancellationToken = default)
+    public ValueTask SaveAsync(SessionData session, CancellationToken cancellationToken = default)
     {
-        var bytes = ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(session), null,
-            DataProtectionScope.CurrentUser);
-        await File.WriteAllBytesAsync(path, bytes, cancellationToken).ConfigureAwait(false);
+        KeepGuest(Read(path));
+        KeepGuest(session);
+        Write(path, session);
+        return ValueTask.CompletedTask;
     }
 
     public ValueTask DeleteAsync(CancellationToken cancellationToken = default)
     {
+        KeepGuest(Read(path));
         File.Delete(path);
         return ValueTask.CompletedTask;
     }
+
+    #endregion
+
+    #region Guest
+
+    // The server returns a guest token only once, so it is also kept apart from the session: signing in to
+    // another account replaces the session, and the guest must still be able to come back.
+    private string GuestPath => Path.ChangeExtension(path, ".guest");
+
+    /// <summary>The saved guest of this profile, to read with <see cref="SavedSession.LoadAsync"/>.</summary>
+    public ISessionStore Guest => new GuestReader(this);
+
+    public bool HasGuest => LoadGuest() is not null;
+
+    /// <summary>For a guest that was upgraded, linked or deleted: its token no longer works.</summary>
+    public void ForgetGuest()
+    {
+        File.Delete(GuestPath);
+        if (Read(path) is { GuestToken: not null } session)
+            Write(path, session with { GuestToken = null });
+    }
+
+    /// <summary>The profiles that hold a saved guest.</summary>
+    public static IEnumerable<string> ProfilesWithGuest() =>
+        Directory.EnumerateFiles(AppSettings.Folder, "*.guest")
+            .Concat(Directory.EnumerateFiles(AppSettings.Folder, "*.session"))
+            .Where(file => Read(file)?.GuestToken is not null)
+            .Select(file => Path.GetFileNameWithoutExtension(file))
+            .Distinct()
+            .Order();
+
+    // A session saved before the guest had its own file still holds the token.
+    private SessionData? LoadGuest() =>
+        Read(GuestPath) ?? (Read(path) is { GuestToken: not null } session ? session : null);
+
+    private void KeepGuest(SessionData? session)
+    {
+        if (session?.GuestToken is not null)
+            Write(GuestPath, session with
+            {
+                AccessToken = null,
+                RefreshToken = null,
+                AccessTokenExpiresAt = default
+            });
+    }
+
+    #endregion
+
+    #region Files
+
+    private static SessionData? Read(string file)
+    {
+        try
+        {
+            return File.Exists(file)
+                ? JsonSerializer.Deserialize<SessionData>(
+                    ProtectedData.Unprotect(File.ReadAllBytes(file), null, DataProtectionScope.CurrentUser))
+                : null;
+        }
+        catch (Exception error) when (error is IOException or JsonException or CryptographicException
+                                          or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private static void Write(string file, SessionData session) =>
+        File.WriteAllBytes(file, ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(session), null,
+            DataProtectionScope.CurrentUser));
 
     #endregion
 
@@ -115,6 +186,38 @@ internal sealed class FileSessionStore : ISessionStore, IDisposable
     #region Disposal
 
     public void Dispose() => profileLock.Dispose();
+
+    #endregion
+
+    #region Nested types
+
+    private sealed class GuestReader : ISessionStore
+    {
+        #region Fields
+
+        private readonly FileSessionStore owner;
+
+        #endregion
+
+        #region Constructors
+
+        public GuestReader(FileSessionStore owner) => this.owner = owner;
+
+        #endregion
+
+        #region Session
+
+        public ValueTask<SessionData?> LoadAsync(CancellationToken cancellationToken = default) =>
+            ValueTask.FromResult(owner.LoadGuest());
+
+        public ValueTask SaveAsync(SessionData session, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public ValueTask DeleteAsync(CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        #endregion
+    }
 
     #endregion
 }

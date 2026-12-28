@@ -30,19 +30,6 @@ internal static class Ui
         _ => $"{error.GetType().Name}: {error.Message}"
     };
 
-    /// <summary>Runs a button action and writes its failure to the log instead of crashing the app.</summary>
-    public static async Task RunAsync(ListBox log, Func<Task> action)
-    {
-        try
-        {
-            await action();
-        }
-        catch (Exception error)
-        {
-            Log(log, Describe(error));
-        }
-    }
-
     #endregion
 
     #region Lists

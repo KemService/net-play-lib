@@ -3,11 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="600">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="← Quay lại" Click="Back" />
-                <TextBlock Style="{StaticResource Title}" Text="Direct room" />
-            </DockPanel>
+            <TextBlock Style="{StaticResource Title}" Text="Direct room" />
             <TextBlock Style="{StaticResource Hint}" Text="Vào thẳng Game Relay Server, không qua matchmaking." />
+            <WrapPanel x:Name="NamePanel">
+                <TextBlock Style="{StaticResource Caption}" Text="Tên của bạn" />
+                <TextBox x:Name="NameBox" MinWidth="200" MaxLength="40" TextChanged="NameChanged" />
+            </WrapPanel>
             <WrapPanel>
                 <TextBlock Style="{StaticResource Caption}" Text="Transport" />
                 <ComboBox x:Name="TransportBox" SelectedIndex="0">

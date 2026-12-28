@@ -3,14 +3,6 @@ using NetPlayLib.AccountService;
 
 namespace ExampleChat;
 
-/// <summary>A page the player opened on top of the one their state asks for.</summary>
-public enum Overlay
-{
-    None,
-    Account,
-    Direct
-}
-
 /// <summary>
 /// One player: its profile, account session, matchmaking connection and match room. The pages read it and
 /// call its actions; <see cref="Changed"/> tells the window to show the right page again.
@@ -20,14 +12,20 @@ public sealed partial class ClientState
     #region Fields
 
     private FileSessionStore? store;
+    private int running;
 
     public AppSettings Settings { get; }
     public RoomView RoomView { get; }
-    public Overlay Overlay { get; private set; }
+    public AppPage Page { get; set; }
     public string ProfileName => store?.Profile ?? "";
 
     public event Action? Changed;
     public event Action<string>? Logged;
+    public event Action<string>? Alerted;
+
+    /// <summary>Whether an action is still running; <see cref="BusyChanged"/> tells when this may differ.</summary>
+    public bool Busy => running > 0;
+    public event Action? BusyChanged;
 
     #endregion
 
@@ -42,6 +40,9 @@ public sealed partial class ClientState
         SelectFreeProfile();
         roomView.UseSeat(store!.LoadSeat());
         roomView.SeatChanged += SaveSeat;
+        roomView.Noticed += Alert;
+        roomView.Runner = RunAsync;
+        roomView.MyName = () => PlayerName;
     }
 
     #endregion
@@ -50,34 +51,54 @@ public sealed partial class ClientState
 
     public void Log(string text) => Logged?.Invoke(text);
 
+    /// <summary>Logs the message and shows it in a popup.</summary>
+    public void Alert(string text)
+    {
+        Log(text);
+        Alerted?.Invoke(text);
+    }
+
     public void Notify() => Changed?.Invoke();
 
-    /// <summary>Runs a button action and writes its failure to the log instead of crashing the app.</summary>
+    /// <summary>Runs a button action, showing progress, and reports its failure instead of crashing the app.</summary>
     public async Task RunAsync(Func<Task> action)
     {
+        string? failure = null;
+        running++;
+        BusyChanged?.Invoke();
         try
         {
-            await action();
-        }
-        catch (Exception error)
-        {
-            Log(Ui.Describe(error));
-        }
+            try
+            {
+                await action();
+            }
+            catch (Exception error)
+            {
+                failure = Ui.Describe(error);
+            }
 
-        // Revoking the current session or an expired one signs this window out.
-        if (User is { } signed && signed.SessionStatus != AccountSessionStatus.SignedIn)
+            // Revoking the current session or an expired one signs this window out.
+            if (User is { } signed && signed.SessionStatus != AccountSessionStatus.SignedIn)
+            {
+                await DisconnectAsync();
+                ForgetUser();
+                Alert("Phiên đăng nhập đã kết thúc.");
+            }
+        }
+        finally
         {
-            await DisconnectAsync();
-            ForgetUser();
-            Log("Phiên đăng nhập đã kết thúc.");
+            running--;
+            BusyChanged?.Invoke();
         }
 
         Notify();
+        if (failure is not null)
+            Alert(failure);
     }
 
-    public void Open(Overlay overlay)
+    public void Open(AppPage page)
     {
-        Overlay = overlay;
+        Page = page;
         Notify();
     }
 

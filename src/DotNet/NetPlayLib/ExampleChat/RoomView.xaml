@@ -9,57 +9,67 @@
                 <TextBlock Style="{StaticResource Title}" Text="Trong trận" />
             </DockPanel>
             <TextBlock x:Name="StatusText" Style="{StaticResource Hint}" />
-            <WrapPanel x:Name="InvitePanel">
-                <TextBlock Style="{StaticResource Caption}" Text="Mã mời" />
-                <TextBox x:Name="InviteBox" IsReadOnly="True" />
-            </WrapPanel>
         </StackPanel>
 
-        <StackPanel DockPanel.Dock="Bottom">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Chat riêng" Click="SendPrivateChat" />
-                <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Gửi" Click="SendChat" />
-                <TextBox x:Name="ChatBox" MaxLength="600" KeyDown="ChatKeyDown" />
-            </DockPanel>
-            <Expander Header="Nâng cao (chủ phòng, byte game, kết nối)">
-                <StackPanel>
-                    <WrapPanel x:Name="MasterPanel">
-                        <TextBlock Style="{StaticResource Caption}" Text="Chủ phòng:" />
-                        <Button x:Name="StartButton" Content="Bắt đầu" Click="StartMatch" />
-                        <Button Content="Khoá" Click="LockRoom" />
-                        <Button Content="Mở khoá" Click="UnlockRoom" />
-                        <Button Content="Kick người đã chọn" Click="Kick" />
-                        <Button x:Name="RotateButton" Content="Đổi mã mời" Click="RotateInvite" />
-                        <Button Content="Đóng phòng" Click="CloseRoom" />
-                    </WrapPanel>
-                    <DockPanel x:Name="UserDataPanel">
-                        <TextBlock Style="{StaticResource Caption}" Text="user_data JSON của người đã chọn" />
-                        <Button DockPanel.Dock="Right" Content="Cập nhật" Click="UpdateUserData" />
-                        <TextBox x:Name="UserDataBox" />
+        <TabControl x:Name="Tabs" SelectionChanged="TabChanged">
+            <TabItem x:Name="ChatTab" Header="Chat">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Bottom">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Gửi" Click="SendChat" />
+                        <ComboBox x:Name="RecipientBox" DockPanel.Dock="Left" MinWidth="130" />
+                        <TextBox x:Name="ChatBox" MaxLength="600" KeyDown="ChatKeyDown" />
                     </DockPanel>
-                    <DockPanel>
-                        <TextBlock Style="{StaticResource Caption}" Text="Byte game" />
-                        <TextBox x:Name="BytesBox" MaxLength="4000" />
-                    </DockPanel>
-                    <WrapPanel>
-                        <Button Content="To master" Click="SendToMaster" />
-                        <Button Content="To peer" Click="SendToPeer" />
-                        <Button Content="Broadcast" Click="Broadcast" />
-                        <Button Content="Multicast" Click="Multicast" />
-                        <Button Content="Private" Click="SendPrivateBytes" />
-                    </WrapPanel>
-                    <WrapPanel>
-                        <Button Content="Ping" Click="Ping" />
-                        <Button x:Name="DisconnectButton" Content="Ngắt, giữ chỗ" Click="Disconnect" />
-                    </WrapPanel>
-                </StackPanel>
-            </Expander>
-        </StackPanel>
+                    <ListBox x:Name="ChatList" Margin="3" />
+                </DockPanel>
+            </TabItem>
 
-        <DockPanel DockPanel.Dock="Left" Width="190" Margin="3">
-            <TextBlock DockPanel.Dock="Top" Text="Người chơi (Ctrl để chọn nhiều)" />
-            <ListBox x:Name="PlayerList" SelectionMode="Extended" />
-        </DockPanel>
-        <ListBox x:Name="LogList" Margin="3" />
+            <TabItem x:Name="PlayersTab" Header="Người chơi">
+                <DockPanel>
+                    <WrapPanel x:Name="InvitePanel" DockPanel.Dock="Top">
+                        <TextBlock Style="{StaticResource Caption}" Text="Mã mời" />
+                        <TextBox x:Name="InviteBox" IsReadOnly="True" />
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}" Text="Nhấp đúp một người để nhắn riêng." />
+                    <Expander DockPanel.Dock="Bottom" Header="Nâng cao (chủ phòng, byte game, kết nối)">
+                        <StackPanel>
+                            <WrapPanel x:Name="MasterPanel">
+                                <TextBlock Style="{StaticResource Caption}" Text="Chủ phòng:" />
+                                <Button x:Name="StartButton" Content="Bắt đầu" Click="StartMatch" />
+                                <Button Content="Khoá" Click="LockRoom" />
+                                <Button Content="Mở khoá" Click="UnlockRoom" />
+                                <Button Content="Kick người đã chọn" Click="Kick" />
+                                <Button x:Name="RotateButton" Content="Đổi mã mời" Click="RotateInvite" />
+                                <Button Content="Đóng phòng" Click="CloseRoom" />
+                            </WrapPanel>
+                            <DockPanel x:Name="UserDataPanel">
+                                <TextBlock Style="{StaticResource Caption}" Text="user_data JSON của người đã chọn" />
+                                <Button DockPanel.Dock="Right" Content="Cập nhật" Click="UpdateUserData" />
+                                <TextBox x:Name="UserDataBox" />
+                            </DockPanel>
+                            <DockPanel>
+                                <TextBlock Style="{StaticResource Caption}" Text="Byte game" />
+                                <TextBox x:Name="BytesBox" MaxLength="4000" />
+                            </DockPanel>
+                            <WrapPanel>
+                                <Button Content="To master" Click="SendToMaster" />
+                                <Button Content="To peer" Click="SendToPeer" />
+                                <Button Content="Broadcast" Click="Broadcast" />
+                                <Button Content="Multicast" Click="Multicast" />
+                                <Button Content="Private" Click="SendPrivateBytes" />
+                            </WrapPanel>
+                            <WrapPanel>
+                                <Button Content="Ping" Click="Ping" />
+                                <Button x:Name="DisconnectButton" Content="Ngắt, giữ chỗ" Click="Disconnect" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Expander>
+                    <ListBox x:Name="PlayerList" Margin="3" SelectionMode="Extended" MouseDoubleClick="PlayerDoubleClicked" />
+                </DockPanel>
+            </TabItem>
+
+            <TabItem Header="Log">
+                <ListBox x:Name="LogList" Margin="3" />
+            </TabItem>
+        </TabControl>
     </DockPanel>
 </UserControl>

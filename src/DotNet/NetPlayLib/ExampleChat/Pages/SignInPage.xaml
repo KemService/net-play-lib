@@ -2,99 +2,22 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="600">
-            <TextBlock Style="{StaticResource Title}" Text="Đăng nhập" />
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="140" />
-                    <ColumnDefinition />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBlock Style="{StaticResource Caption}" Text="Username" />
-                <TextBox x:Name="UserNameBox" Grid.Column="1" />
-                <TextBlock Grid.Row="1" Style="{StaticResource Caption}" Text="Mật khẩu" />
-                <PasswordBox x:Name="PasswordInput" Grid.Row="1" Grid.Column="1" />
-                <TextBlock Grid.Row="2" Style="{StaticResource Caption}" Text="Tên hiển thị" />
-                <TextBox x:Name="DisplayNameBox" Grid.Row="2" Grid.Column="1" ToolTip="Dùng khi đăng ký hoặc tạo guest" />
-                <TextBlock Grid.Row="3" Style="{StaticResource Caption}" Text="Email" />
-                <TextBox x:Name="EmailBox" Grid.Row="3" Grid.Column="1" ToolTip="Tuỳ chọn, dùng khi đăng ký" />
-            </Grid>
-            <WrapPanel Margin="0,6,0,0">
-                <Button Style="{StaticResource Primary}" Content="Đăng nhập" Click="Login" />
-                <Button Content="Đăng ký" Click="Register" />
-                <Button Content="Chơi guest mới" Click="RegisterGuest" />
-                <Button Content="Tiếp tục phiên đã lưu" Click="ContinueSession" />
-            </WrapPanel>
-
-            <Expander Header="Cách khác (guest đã lưu, ẩn danh, social)">
+        <StackPanel MaxWidth="440">
+            <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <WrapPanel>
-                        <Button Content="Guest đã lưu" Click="LoginSavedGuest" />
-                        <Button Content="Chơi ẩn danh" Click="ConnectAnonymously" />
-                    </WrapPanel>
-                    <WrapPanel>
-                        <TextBlock Style="{StaticResource Caption}" Text="Provider" />
-                        <TextBox x:Name="SocialProviderBox" />
-                        <TextBlock Style="{StaticResource Caption}" Text="Token" />
-                        <PasswordBox x:Name="SocialTokenInput" MinWidth="200" />
-                        <Button Content="Đăng nhập social" Click="LoginSocial" />
-                    </WrapPanel>
+                    <TextBlock Style="{StaticResource Title}" Text="Đăng nhập" />
+                    <TextBlock Style="{StaticResource Label}" Text="Username" />
+                    <TextBox x:Name="UserNameBox" />
+                    <TextBlock Style="{StaticResource Label}" Text="Mật khẩu" />
+                    <PasswordBox x:Name="PasswordInput" />
+                    <Button Style="{StaticResource Primary}" Margin="3,14,3,3" IsDefault="True" Content="Đăng nhập"
+                            Click="Login" />
+                    <Button Content="Tiếp tục phiên đã lưu" Click="ContinueSession" />
+                    <Button Style="{StaticResource Link}" Margin="3,10,3,3" Content="Quên mật khẩu?"
+                            Click="OpenForgotPassword" />
+                    <Button Style="{StaticResource Link}" Content="Chưa có tài khoản? Đăng ký" Click="OpenRegister" />
                 </StackPanel>
-            </Expander>
-
-            <Expander Header="Quên mật khẩu">
-                <StackPanel>
-                    <WrapPanel>
-                        <TextBlock Style="{StaticResource Caption}" Text="Email" />
-                        <TextBox x:Name="ResetEmailBox" MinWidth="200" />
-                        <Button Content="Gửi mã" Click="RequestPasswordReset" />
-                    </WrapPanel>
-                    <WrapPanel>
-                        <TextBlock Style="{StaticResource Caption}" Text="Mã" />
-                        <TextBox x:Name="ResetCodeBox" />
-                        <TextBlock Style="{StaticResource Caption}" Text="Mật khẩu mới" />
-                        <PasswordBox x:Name="ResetPasswordInput" />
-                        <Button Content="Đặt lại" Click="ResetPassword" />
-                    </WrapPanel>
-                </StackPanel>
-            </Expander>
-
-            <Expander Header="Cấu hình server">
-                <Grid LostKeyboardFocus="SettingsChanged">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="140" />
-                        <ColumnDefinition />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Style="{StaticResource Caption}" Text="Account URL" />
-                    <TextBox x:Name="AccountUrlBox" Grid.Column="1" />
-                    <TextBlock Grid.Row="1" Style="{StaticResource Caption}" Text="Matchmaking URL" />
-                    <TextBox x:Name="MatchmakingUrlBox" Grid.Row="1" Grid.Column="1" />
-                    <TextBlock Grid.Row="2" Style="{StaticResource Caption}" Text="Relay HTTP URL" />
-                    <TextBox x:Name="RelayUrlBox" Grid.Row="2" Grid.Column="1" />
-                    <TextBlock Grid.Row="3" Style="{StaticResource Caption}" Text="Region (tuỳ chọn)" />
-                    <TextBox x:Name="RegionBox" Grid.Row="3" Grid.Column="1" />
-                    <TextBlock Grid.Row="4" Style="{StaticResource Caption}" Text="Profile lưu phiên" />
-                    <TextBox x:Name="ProfileBox" Grid.Row="4" Grid.Column="1" />
-                    <CheckBox x:Name="SecureRelayBox" Grid.Row="5" Grid.Column="1" Content="Vào trận bằng wss"
-                              Click="SettingsChanged" />
-                    <Button Grid.Row="6" Grid.Column="1" HorizontalAlignment="Left" Content="Healthz Account Service"
-                            Click="CheckHealth" />
-                </Grid>
-            </Expander>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

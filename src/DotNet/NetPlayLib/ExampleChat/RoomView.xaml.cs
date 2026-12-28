@@ -2,6 +2,8 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using NetPlayLib.GameRelay;
 using NetPlayLib.GameRelay.Events;
 using NetPlayLib.GameRelay.Room;
@@ -16,6 +18,15 @@ public partial class RoomView : UserControl
     private RelayClient? client;
     private RelayOptions? options;
     private string? reconnectToken;
+    private string? shownRoom;
+
+    // The relay only knows peer ids, so players tell each other their names with private game bytes.
+    private static readonly byte[] NameTag = Encoding.UTF8.GetBytes("\0examplechat.name:");
+    private const int NameLimit = 40;
+    private readonly Dictionary<ushort, string> names = [];
+
+    /// <summary>The name this player announces to the room; empty when they have none.</summary>
+    public Func<string> MyName { get; set; } = () => "";
 
     private RelayClient Client => client ?? throw new InvalidOperationException("Chưa vào phòng.");
 
@@ -32,6 +43,12 @@ public partial class RoomView : UserControl
 
     /// <summary><see cref="Rejoinable"/> changed and should be saved.</summary>
     public event Action? SeatChanged;
+
+    /// <summary>Something happened that the player has to notice even after the room is gone.</summary>
+    public event Action<string>? Noticed;
+
+    /// <summary>Runs a button action; the window sets it to show progress and report failures.</summary>
+    public Func<Func<Task>, Task> Runner { get; set; } = action => action();
 
     #endregion
 
@@ -53,9 +70,15 @@ public partial class RoomView : UserControl
         client = joined;
         options = joinedWith;
         reconnectToken = null;
+        // A reconnect to the same room keeps its history; another room starts clean.
+        var room = $"{joined.State.RoomId}";
+        if (room != shownRoom)
+            Forget();
+        shownRoom = room;
         Log($"Đã vào phòng {joined.State.RoomId}, bạn là peer {joined.State.PeerId}.");
         Refresh();
         _ = ReadAsync(joined);
+        await AnnounceAsync(joined, [.. joined.State.Players.Select(player => player.PeerId)]);
     }
 
     public async Task LeaveAsync()
@@ -101,7 +124,21 @@ public partial class RoomView : UserControl
 
     public void Log(string text) => Ui.Log(LogList, text);
 
-    private Task RunAsync(Func<Task> action) => Ui.RunAsync(LogList, action);
+    private Task RunAsync(Func<Task> action) => Runner(action);
+
+    private void Forget()
+    {
+        names.Clear();
+        ChatList.Items.Clear();
+        LogList.Items.Clear();
+        Tabs.SelectedItem = ChatTab;
+        ChatTab.Header = "Chat";
+        PlayerList.Items.Clear();
+        RecipientBox.Items.Clear();
+        ChatBox.Clear();
+        BytesBox.Clear();
+        UserDataBox.Clear();
+    }
 
     #endregion
 
@@ -149,7 +186,26 @@ public partial class RoomView : UserControl
             {
                 if (client != source)
                     return;
-                Log(Describe(message));
+                if (message is GameMessage bytes && bytes.Payload.Span.StartsWith(NameTag))
+                {
+                    Learn(bytes.SenderPeerId, bytes.Payload.Span[NameTag.Length..]);
+                    Refresh();
+                    continue;
+                }
+
+                if (message is ChatMessage { Scope: "private" } secret)
+                    LogPrivate($"[riêng] {PeerName(secret.SenderPeerId)} → bạn: {secret.Message}", secret.SenderPeerId);
+                else if (message is PeerJoined arrived)
+                {
+                    await AnnounceAsync(source, [arrived.PeerId]);
+                    _ = LogArrivalAsync(source, arrived);
+                }
+                else if (message is ChatMessage said)
+                    LogChat(Describe(said));
+                else
+                    Log(Describe(message));
+                if (message is Kicked or RoomClosed)
+                    Noticed?.Invoke(Describe(message));
                 Refresh();
             }
         }
@@ -160,6 +216,7 @@ public partial class RoomView : UserControl
             {
                 reconnectToken = source.State.ReconnectToken;
                 Log("Có thể bấm Reconnect để lấy lại chỗ.");
+                Noticed?.Invoke("Mất kết nối phòng. Bấm Reconnect để lấy lại chỗ.");
             }
             else if (IsRejoinable(source.State.ReconnectToken))
             {
@@ -182,16 +239,15 @@ public partial class RoomView : UserControl
         }
     }
 
-    private static string Describe(RelayEvent message) => message switch
+    private string Describe(RelayEvent message) => message switch
     {
-        ChatMessage chat => $"Peer {chat.SenderPeerId}{(chat.Scope == "private" ? " (riêng)" : "")}: {chat.Message}",
-        GameMessage game => $"Byte từ peer {game.SenderPeerId} ({game.Kind}, {game.Payload.Length} byte): " +
+        ChatMessage chat => $"{PeerName(chat.SenderPeerId)}: {chat.Message}",
+        GameMessage game => $"Byte từ {PeerName(game.SenderPeerId)} ({game.Kind}, {game.Payload.Length} byte): " +
                             Encoding.UTF8.GetString(game.Payload.Span),
-        PeerJoined joined => $"Peer {joined.PeerId} vào ({joined.Reason}).",
-        PeerLeft left => $"Peer {left.PeerId} rời ({left.Reason}).",
-        MasterAssigned assigned => $"Peer {assigned.MasterPeerId} làm chủ phòng ({assigned.Reason}).",
+        PeerLeft left => $"{PeerName(left.PeerId)} rời ({left.Reason}).",
+        MasterAssigned assigned => $"{PeerName(assigned.MasterPeerId)} làm chủ phòng ({assigned.Reason}).",
         MasterChanged changed =>
-            $"Chủ phòng chuyển từ {changed.OldMasterPeerId} sang {changed.MasterPeerId} ({changed.Reason}).",
+            $"Chủ phòng chuyển từ {PeerName(changed.OldMasterPeerId)} sang {PeerName(changed.MasterPeerId)} ({changed.Reason}).",
         RoomClosed closed => $"Phòng đã đóng ({closed.Reason}).",
         Kicked kicked => $"Bạn bị kick ({kicked.Reason}).",
         RoomLockChanged locked => locked.Locked ? "Phòng đã khoá." : "Phòng đã mở khoá.",
@@ -218,6 +274,7 @@ public partial class RoomView : UserControl
         Ui.Show(DisconnectButton, client is not null);
         if (client?.State is not { } state)
         {
+            ShowRecipients(null);
             StatusText.Text = "Mất kết nối phòng, chỗ đang được giữ.";
             InvitePanel.Visibility = MasterPanel.Visibility = UserDataPanel.Visibility = Visibility.Collapsed;
             return;
@@ -230,8 +287,11 @@ public partial class RoomView : UserControl
             item.IsSelected = selected.Contains(player.PeerId);
         }
 
-        StatusText.Text = $"Phòng {state.RoomId} ({state.RoomType}, {state.Stage}) · bạn là peer {state.PeerId} · " +
-                          $"chủ phòng: {state.MasterPeerId?.ToString() ?? "chưa có"}{(state.Locked ? " · đã khoá" : "")}";
+        ShowRecipients(state);
+        PlayersTab.Header = $"Người chơi ({state.Players.Count})";
+
+        StatusText.Text = $"Phòng {state.RoomId} ({state.RoomType}, {state.Stage}) · bạn là {PeerName(state.PeerId)} · " +
+                          $"chủ phòng: {(state.MasterPeerId is { } master ? PeerName(master) : "chưa có")}{(state.Locked ? " · đã khoá" : "")}";
         InviteBox.Text = state.InviteCode ?? "";
         LeaveButton.Content = state.Stage == RoomStage.InMatch ? "Rời trận" : "Rời phòng";
         Ui.Show(InvitePanel, !string.IsNullOrEmpty(state.InviteCode));
@@ -242,8 +302,8 @@ public partial class RoomView : UserControl
         Ui.Show(UserDataPanel, state.IsMaster && state.RoomType == RoomType.Matchmaking);
     }
 
-    private static string Describe(RoomPlayer player, RoomState state) =>
-        $"Peer {player.PeerId}" +
+    private string Describe(RoomPlayer player, RoomState state) =>
+        PeerName(player.PeerId) +
         (player.PeerId == state.PeerId ? " (bạn)" : "") +
         (player.PeerId == state.MasterPeerId ? " ★" : "") +
         (player.Team is { } team ? $" · đội {team}" : "") +
@@ -319,6 +379,64 @@ public partial class RoomView : UserControl
 
     #endregion
 
+    #region Names
+
+    /// <summary>The announced name of a peer. The id is added when two players use the same name.</summary>
+    private string PeerName(ushort peer)
+    {
+        if (!names.TryGetValue(peer, out var name))
+        {
+            if (peer != client?.State.PeerId || MyName() is not { Length: > 0 } own)
+                return $"Peer {peer}";
+            name = Clean(own);
+        }
+
+        var taken = names.Any(other => other.Key != peer && other.Value == name);
+        return taken ? $"{name} (#{peer})" : name;
+    }
+
+    // A name comes from another player: bounded, on one line, and never taken as proof of who they are.
+    private static string Clean(string name)
+    {
+        var clean = new string([.. name.Where(letter => !char.IsControl(letter))]).Trim();
+        return clean.Length > NameLimit ? clean[..NameLimit] : clean;
+    }
+
+    private void Learn(ushort peer, ReadOnlySpan<byte> payload)
+    {
+        if (Clean(Encoding.UTF8.GetString(payload)) is { Length: > 0 } name)
+            names[peer] = name;
+    }
+
+    private async Task AnnounceAsync(RelayClient source, IReadOnlyList<ushort> peers)
+    {
+        var name = Clean(MyName());
+        if (name.Length == 0)
+            return;
+        byte[] payload = [.. NameTag, .. Encoding.UTF8.GetBytes(name)];
+        foreach (var peer in peers.Where(peer => peer != source.State.PeerId))
+        {
+            try
+            {
+                await source.SendPrivateAsync(peer, payload);
+            }
+            catch (Exception error)
+            {
+                Log($"Không gửi được tên. {Ui.Describe(error)}");
+            }
+        }
+    }
+
+    // The newcomer's name arrives just after the join, so the line waits for it.
+    private async Task LogArrivalAsync(RelayClient source, PeerJoined arrived)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        if (client == source)
+            Log($"{PeerName(arrived.PeerId)} vào ({arrived.Reason}).");
+    }
+
+    #endregion
+
     #region Chat
 
     private void ChatKeyDown(object sender, KeyEventArgs e)
@@ -331,21 +449,94 @@ public partial class RoomView : UserControl
     {
         if (Ui.Optional(ChatBox) is not { } text)
             return;
-        await Client.SendChatAsync(text);
         // The server does not send your own message back.
-        Log($"Tôi: {text}");
+        if (Recipient is { } peer)
+        {
+            await Client.SendPrivateChatAsync(peer, text);
+            LogPrivate($"[riêng] Bạn → {PeerName(peer)}: {text}", peer);
+        }
+        else
+        {
+            await Client.SendChatAsync(text);
+            Ui.Log(ChatList, $"Tôi: {text}");
+        }
+
         ChatBox.Clear();
     });
 
-    private async void SendPrivateChat(object sender, RoutedEventArgs e) => await RunAsync(async () =>
+    private void LogChat(string text)
     {
-        if (Ui.Optional(ChatBox) is not { } text)
+        Ui.Log(ChatList, text);
+        MarkUnread();
+    }
+
+    private void MarkUnread()
+    {
+        if (Tabs.SelectedItem != ChatTab)
+            ChatTab.Header = "Chat •";
+    }
+
+    private void TabChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // Lists and boxes inside a tab raise the same event.
+        if (e.OriginalSource == Tabs && Tabs.SelectedItem == ChatTab)
+            ChatTab.Header = "Chat";
+    }
+
+    /// <summary>The peer the next message goes to, or <c>null</c> for everyone.</summary>
+    private ushort? Recipient => (RecipientBox.SelectedItem as ComboBoxItem)?.Tag as ushort?;
+
+    // Rebuilt only when the players change, so an open list does not close on every event.
+    private void ShowRecipients(RoomState? state)
+    {
+        var peers = state?.Players.Where(player => player.PeerId != state.PeerId)
+            .Select(player => player.PeerId).Order().ToList() ?? [];
+        var labels = peers.Select(peer => $"Riêng: {PeerName(peer)}").ToList();
+        if (RecipientBox.Items.Count > 0 &&
+            labels.SequenceEqual(RecipientBox.Items.Cast<ComboBoxItem>().Skip(1).Select(item => (string)item.Content)))
             return;
-        var peer = SelectedPeer();
-        await Client.SendPrivateChatAsync(peer, text);
-        Log($"Tôi → peer {peer}: {text}");
-        ChatBox.Clear();
-    });
+
+        var chosen = Recipient;
+        RecipientBox.Items.Clear();
+        RecipientBox.Items.Add(new ComboBoxItem { Content = "Mọi người" });
+        foreach (var (peer, label) in peers.Zip(labels))
+            RecipientBox.Items.Add(new ComboBoxItem { Tag = peer, Content = label });
+        RecipientBox.SelectedIndex = chosen is { } kept ? peers.IndexOf(kept) + 1 : 0;
+        if (state is not null && chosen is { } gone && !peers.Contains(gone))
+            Noticed?.Invoke($"{PeerName(gone)} đã rời, tin tiếp theo sẽ gửi cho mọi người.");
+    }
+
+    private void ChooseRecipient(ushort peer)
+    {
+        if (RecipientBox.Items.Cast<ComboBoxItem>().FirstOrDefault(item => peer.Equals(item.Tag)) is not { } found)
+            return;
+        RecipientBox.SelectedItem = found;
+        Tabs.SelectedItem = ChatTab;
+        // The box can take focus only once the tab is on screen.
+        Dispatcher.BeginInvoke(() => ChatBox.Focus(), DispatcherPriority.Input);
+    }
+
+    private void PlayerDoubleClicked(object sender, MouseButtonEventArgs e)
+    {
+        if (ItemsControl.ContainerFromElement(PlayerList, (DependencyObject)e.OriginalSource) is not null &&
+            (PlayerList.SelectedItem as ListBoxItem)?.Tag is RoomPlayer player)
+            ChooseRecipient(player.PeerId);
+    }
+
+    private void LogPrivate(string text, ushort peer)
+    {
+        var line = new ListBoxItem
+        {
+            Content = $"{DateTime.Now:HH:mm:ss}  {text}",
+            Tag = peer,
+            Foreground = (Brush)FindResource("AccentBrush"),
+            ToolTip = "Nhấp đúp để trả lời riêng"
+        };
+        line.MouseDoubleClick += (_, _) => ChooseRecipient(peer);
+        ChatList.Items.Add(line);
+        ChatList.ScrollIntoView(line);
+        MarkUnread();
+    }
 
     #endregion
 

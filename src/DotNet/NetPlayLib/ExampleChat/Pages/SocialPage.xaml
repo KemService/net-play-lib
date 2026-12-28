@@ -1,0 +1,21 @@
+<UserControl x:Class="ExampleChat.Pages.SocialPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="440">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Title}" Text="Đăng nhập social" />
+                    <TextBlock Style="{StaticResource Label}" Text="Provider" />
+                    <TextBox x:Name="ProviderBox" />
+                    <TextBlock Style="{StaticResource Label}" Text="Token" />
+                    <PasswordBox x:Name="TokenInput" />
+                    <TextBlock Style="{StaticResource Label}" Text="Tên hiển thị (tuỳ chọn, khi tạo mới)" />
+                    <TextBox x:Name="DisplayNameBox" />
+                    <Button Style="{StaticResource Primary}" Margin="3,14,3,3" IsDefault="True" Content="Đăng nhập"
+                            Click="Login" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

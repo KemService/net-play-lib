@@ -29,11 +29,10 @@ public partial class DirectRoomPage : UserControl, IPage
 
     #region View
 
-    public void Refresh()
-    {
-    }
+    // A signed-in player is shown by the account name.
+    public void Refresh() => Ui.Show(NamePanel, state.Profile is null);
 
-    private void Back(object sender, RoutedEventArgs e) => state.Open(Overlay.None);
+    private void NameChanged(object sender, TextChangedEventArgs e) => state.TypedName = NameBox.Text;
 
     #endregion
 

@@ -10,6 +10,7 @@ public partial class CustomRoomPage : UserControl, IPage
     #region Fields
 
     private readonly ClientState state;
+    private string? shownRoom;
 
     private CustomRoomSnapshot Room => state.CustomRoom ?? throw new InvalidOperationException("Chưa ở phòng nào.");
 
@@ -33,6 +34,13 @@ public partial class CustomRoomPage : UserControl, IPage
     {
         if (state.CustomRoom is not { } room)
             return;
+        if (shownRoom != $"{room.CustomMatchId}")
+        {
+            shownRoom = $"{room.CustomMatchId}";
+            TeamBox.Clear();
+            MemberList.Items.Clear();
+        }
+
         var me = state.Matchmaking?.UserId;
         var mode = state.CustomModes.FirstOrDefault(item => item.ModeId == room.Mode)?.DisplayName ?? room.Mode;
         var host = room.HostId == me;

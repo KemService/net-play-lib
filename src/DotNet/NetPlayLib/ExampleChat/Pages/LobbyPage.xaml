@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="600">
-            <TextBlock Style="{StaticResource Title}" Text="Sảnh" />
+            <TextBlock x:Name="TitleText" Style="{StaticResource Title}" />
             <StackPanel x:Name="OfflinePanel">
                 <TextBlock Style="{StaticResource Hint}" Text="Chưa kết nối matchmaking." />
                 <Button Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Kết nối lại"
@@ -21,7 +21,7 @@
                            Text="Server chưa bật mode nào cho game này. Bật mode trên server rồi bấm Tải lại." />
                 <TextBlock x:Name="BanText" Margin="3" Foreground="Firebrick" FontWeight="SemiBold" TextWrapping="Wrap" />
 
-                <GroupBox Header="Chơi đơn">
+                <GroupBox x:Name="SoloPanel" Header="Tìm trận một mình">
                     <WrapPanel>
                         <ComboBox x:Name="SoloModeBox" MinWidth="220" DisplayMemberPath="DisplayName"
                                   SelectedValuePath="ModeId" />
@@ -29,7 +29,7 @@
                     </WrapPanel>
                 </GroupBox>
 
-                <GroupBox Header="Đội">
+                <GroupBox x:Name="TeamPanel" Header="Tạo hoặc vào đội">
                     <StackPanel>
                         <WrapPanel>
                             <ComboBox x:Name="TeamModeBox" MinWidth="220" DisplayMemberPath="DisplayName"
@@ -44,7 +44,7 @@
                     </StackPanel>
                 </GroupBox>
 
-                <GroupBox Header="Phòng tự tạo">
+                <GroupBox x:Name="CustomPanel" Header="Tạo hoặc vào phòng">
                     <StackPanel>
                         <WrapPanel>
                             <ComboBox x:Name="CustomModeBox" MinWidth="220" DisplayMemberPath="DisplayName"

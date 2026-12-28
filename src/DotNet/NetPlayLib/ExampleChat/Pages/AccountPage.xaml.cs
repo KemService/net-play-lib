@@ -8,13 +8,14 @@ using NetPlayLib.AccountService.Profile;
 
 namespace ExampleChat.Pages;
 
-/// <summary>Profile, played games, bans and the rarely used account actions.</summary>
+/// <summary>The account pages: profile, security, sessions and game data. The menu picks the one shown.</summary>
 public partial class AccountPage : UserControl, IPage
 {
     #region Fields
 
     private readonly ClientState state;
     private long? gameDataVersion;
+    private AppPage shown;
 
     private User User => state.SignedIn;
 
@@ -29,22 +30,51 @@ public partial class AccountPage : UserControl, IPage
     {
         InitializeComponent();
         this.state = state;
+        Unloaded += (_, _) => ClearSecrets();
     }
 
     #endregion
 
     #region View
 
-    public void Refresh() => Ui.Show(UpgradePanel, state.User?.IsGuest == true);
-
-    /// <summary>Called each time the page is opened; nothing from the previous visit stays.</summary>
-    public async void Load()
+    public void Refresh()
     {
+        if (shown != state.Page)
+        {
+            ClearSecrets();
+            Scroller.ScrollToTop();
+        }
+
+        shown = state.Page;
+
+        TitleText.Text = shown switch
+        {
+            AppPage.Security => "Bảo mật",
+            AppPage.Sessions => "Phiên đăng nhập",
+            AppPage.GameData => "Game data",
+            _ => "Hồ sơ"
+        };
+        Ui.Show(ProfilePanel, shown == AppPage.Profile);
+        Ui.Show(SecurityPanel, shown == AppPage.Security);
+        Ui.Show(SessionsPanel, shown == AppPage.Sessions);
+        Ui.Show(DataPanel, shown == AppPage.GameData);
+        Ui.Show(UpgradePanel, state.User?.IsGuest == true);
+    }
+
+    private void ClearSecrets()
+    {
+        ProfilePasswordInput.Clear();
         CurrentPasswordInput.Clear();
         NewPasswordInput.Clear();
         TokenInput.Clear();
         VerifyCodeBox.Clear();
         AuthorizationCodeBox.Clear();
+    }
+
+    /// <summary>Called each time the page is opened; nothing from the previous visit stays.</summary>
+    public async void Load()
+    {
+        ClearSecrets();
         SessionList.Items.Clear();
         PlayedList.Items.Clear();
         BanList.Items.Clear();
@@ -66,6 +96,8 @@ public partial class AccountPage : UserControl, IPage
 
             GameBox.ItemsSource = await User.Games.ListAsync();
             GameBox.SelectedValue = state.Settings.GameCode;
+
+            await ReloadSessionsAsync();
         });
     }
 
@@ -81,8 +113,6 @@ public partial class AccountPage : UserControl, IPage
                            $" · tạo lúc {profile.CreatedAt.LocalDateTime}";
     }
 
-    private void Back(object sender, RoutedEventArgs e) => state.Open(Overlay.None);
-
     #endregion
 
     #region Profile
@@ -90,44 +120,53 @@ public partial class AccountPage : UserControl, IPage
     private async void UpdateProfile(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
         ShowProfile(await User.Profile.UpdateAsync(
-            new ProfileUpdate(Ui.Optional(NameBox), Ui.Optional(EmailBox)), Ui.Optional(CurrentPasswordInput)));
-        state.Log("Đã cập nhật hồ sơ.");
+            new ProfileUpdate(Ui.Optional(NameBox), Ui.Optional(EmailBox)), Ui.Optional(ProfilePasswordInput)));
+        state.Alert("Đã cập nhật hồ sơ.");
     });
 
     private async void RequestEmailVerification(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
-        await User.Profile.RequestEmailVerificationAsync(Ui.Optional(CurrentPasswordInput));
-        state.Log("Đã gửi mã xác minh.");
+        await User.Profile.RequestEmailVerificationAsync(Ui.Optional(ProfilePasswordInput));
+        state.Alert("Đã gửi mã xác minh.");
     });
 
     private async void VerifyEmail(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
         await User.Profile.VerifyEmailAsync(VerifyCodeBox.Text.Trim());
         ShowProfile(await User.Profile.GetAsync());
-        state.Log("Đã xác minh email.");
+        state.Alert("Đã xác minh email.");
     });
 
     #endregion
 
     #region Password
 
+    // A guest that gets a password or a social login can no longer use its guest token.
+    private async Task LeaveGuestAsync(Func<Task> change)
+    {
+        var guest = User.IsGuest;
+        await change();
+        if (guest)
+            state.Profiles.ForgetGuest();
+    }
+
     private async void ChangePassword(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
         await User.Password.ChangeAsync(CurrentPasswordInput.Password, NewPasswordInput.Password);
-        state.Log("Đã đổi mật khẩu.");
+        state.Alert("Đã đổi mật khẩu.");
     });
 
     private async void SetPassword(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
-        await User.Password.SetAsync(NewPasswordInput.Password);
-        state.Log("Đã đặt mật khẩu.");
+        await LeaveGuestAsync(() => User.Password.SetAsync(NewPasswordInput.Password));
+        state.Alert("Đã đặt mật khẩu.");
     });
 
     private async void UpgradeGuest(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
-        await User.UpgradeGuestAsync(NewPasswordInput.Password, Ui.Optional(UpgradeNameBox));
+        await LeaveGuestAsync(() => User.UpgradeGuestAsync(NewPasswordInput.Password, Ui.Optional(UpgradeNameBox)));
         ShowProfile(await User.Profile.GetAsync());
-        state.Log("Đã nâng cấp guest.");
+        state.Alert("Đã nâng cấp guest.");
     });
 
     #endregion
@@ -147,7 +186,7 @@ public partial class AccountPage : UserControl, IPage
     private async void RevokeSession(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
         await User.Sessions.RevokeAsync(Ui.Selected<Guid>(SessionList, "Chọn một phiên."));
-        state.Log("Đã thu hồi phiên.");
+        state.Alert("Đã thu hồi phiên.");
         // Revoking the current session signs this window out; RunAsync handles that.
         if (User.SessionStatus == AccountSessionStatus.SignedIn)
             await ReloadSessionsAsync();
@@ -157,7 +196,7 @@ public partial class AccountPage : UserControl, IPage
     {
         await User.Sessions.RevokeOthersAsync();
         await ReloadSessionsAsync();
-        state.Log("Đã thu hồi các phiên khác.");
+        state.Alert("Đã thu hồi các phiên khác.");
     });
 
     #endregion
@@ -167,21 +206,21 @@ public partial class AccountPage : UserControl, IPage
     private async void LoadIdentities(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
         var identities = await User.Identities.GetAsync();
-        state.Log($"Có mật khẩu: {identities.HasPassword}, social: [{string.Join(", ", identities.Providers)}], " +
+        state.Alert($"Có mật khẩu: {identities.HasPassword}, social: [{string.Join(", ", identities.Providers)}], " +
                   $"guest: {identities.IsGuest}.");
     });
 
     private async void LinkIdentity(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
-        await User.Identities.LinkAsync(ProviderBox.Text.Trim(), TokenInput.Password,
-            Ui.Optional(CurrentPasswordInput));
-        state.Log("Đã liên kết.");
+        await LeaveGuestAsync(() => User.Identities.LinkAsync(ProviderBox.Text.Trim(), TokenInput.Password,
+            Ui.Optional(CurrentPasswordInput)));
+        state.Alert("Đã liên kết.");
     });
 
     private async void UnlinkIdentity(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
         await User.Identities.UnlinkAsync(ProviderBox.Text.Trim(), Ui.Optional(CurrentPasswordInput));
-        state.Log("Đã gỡ liên kết.");
+        state.Alert("Đã gỡ liên kết.");
     });
 
     #endregion
@@ -210,12 +249,12 @@ public partial class AccountPage : UserControl, IPage
         try
         {
             ShowGameData(await User.GameData.SaveAsync(GameCode, data, version));
-            state.Log("Đã lưu game data.");
+            state.Alert("Đã lưu game data.");
         }
         catch (GameDataConflictException conflict)
         {
             ShowGameData(conflict.Current);
-            state.Log("Xung đột: đang hiện bản mới nhất trên server, sửa lại rồi lưu.");
+            state.Alert("Xung đột: đang hiện bản mới nhất trên server, sửa lại rồi lưu.");
         }
     });
 
@@ -234,17 +273,19 @@ public partial class AccountPage : UserControl, IPage
     private async void RequestDeletion(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
     {
         var current = User;
-        if (MessageBox.Show(Window.GetWindow(this), "Yêu cầu xoá tài khoản đang đăng nhập trong cửa sổ này?",
-                "Xoá tài khoản", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) !=
-            MessageBoxResult.Yes)
+        if (Dialog.Ask(Window.GetWindow(this)!, "Xoá tài khoản",
+                "Yêu cầu xoá tài khoản đang đăng nhập trong cửa sổ này?", "Không", "Xoá tài khoản") != 1)
             return;
         var token = Ui.Optional(TokenInput);
+        var guest = current.IsGuest;
         var result = await current.RequestDeletionAsync(Ui.Optional(CurrentPasswordInput),
             token is null ? null : Ui.Optional(ProviderBox), token, Ui.Optional(AuthorizationCodeBox));
+        if (guest)
+            state.Profiles.ForgetGuest();
         await state.RoomView.LeaveAsync();
         await state.DisconnectAsync();
         state.ForgetUser();
-        state.Log($"Tài khoản sẽ bị xoá sau {result.DeletableAt.LocalDateTime}.");
+        state.Alert($"Tài khoản sẽ bị xoá sau {result.DeletableAt.LocalDateTime}.");
     });
 
     #endregion

@@ -1,0 +1,22 @@
+<UserControl x:Class="ExampleChat.Pages.GuestPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="440">
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource Title}" Text="Chơi guest" />
+                    <TextBlock Style="{StaticResource Label}" Text="Tên hiển thị (tuỳ chọn, cho guest mới)" />
+                    <TextBox x:Name="DisplayNameBox" />
+                    <Button Style="{StaticResource Primary}" Margin="3,14,3,3" IsDefault="True" Content="Chơi guest mới"
+                            Click="RegisterGuest" />
+                    <Button x:Name="SavedButton" Content="Guest đã lưu" Click="LoginSavedGuest" />
+                    <TextBlock x:Name="SavedText" Style="{StaticResource Hint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="3,16,3,3"
+                               Text="Hoặc chỉ kết nối matchmaking, không có tài khoản." />
+                    <Button Content="Chơi ẩn danh" Click="ConnectAnonymously" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

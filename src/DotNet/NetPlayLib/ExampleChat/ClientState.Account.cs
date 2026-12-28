@@ -18,6 +18,19 @@ public sealed partial class ClientState
     /// <summary>The saved session of the current profile.</summary>
     public NetPlayLib.AccountService.Session.ISessionStore SessionStore => store!;
 
+    internal FileSessionStore Profiles => store!;
+
+    /// <summary>The name typed for a Direct room by a player who is not signed in.</summary>
+    public string TypedName { get; set; } = "";
+
+    /// <summary>What other players see: the display name, else the username.</summary>
+    public string PlayerName => Profile switch
+    {
+        null => TypedName.Trim(),
+        { DisplayName.Length: > 0 } profile => profile.DisplayName,
+        { } profile => profile.Username ?? ""
+    };
+
     #endregion
 
     #region Sign-in
@@ -71,7 +84,7 @@ public sealed partial class ClientState
     {
         User = null;
         Profile = null;
-        Overlay = Overlay.None;
+        Page = AppPage.SignIn;
         RoomView.ForgetSeat();
     }
 

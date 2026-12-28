@@ -10,12 +10,22 @@ public sealed class GameDataClient
 
     internal GameDataClient(AccountSession session) => this.session = session;
 
+    /// <inheritdoc cref="GetAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public GameDataSnapshot Get(string gameCode) =>
+        Task.Run(() => GetAsync(gameCode)).GetAwaiter().GetResult();
+
     public async Task<GameDataSnapshot> GetAsync(string gameCode, CancellationToken cancellationToken = default)
     {
         var response = await session.SendAsync(HttpMethod.Post, "api/v1/me/data/read",
             new { gameCode }, cancellationToken).ConfigureAwait(false);
         return Client.Read<GameDataSnapshot>(response);
     }
+
+    /// <inheritdoc cref="SaveAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public GameDataSnapshot Save(string gameCode, JsonElement userData, long expectedVersion) =>
+        Task.Run(() => SaveAsync(gameCode, userData, expectedVersion)).GetAwaiter().GetResult();
 
     public async Task<GameDataSnapshot> SaveAsync(
         string gameCode, JsonElement userData, long expectedVersion, CancellationToken cancellationToken = default)

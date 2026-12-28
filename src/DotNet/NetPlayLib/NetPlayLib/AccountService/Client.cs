@@ -40,16 +40,37 @@ public sealed class Client
 
     public Uri AccountServiceUrl { get; }
 
+    /// <inheritdoc cref="LoginAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public User Login(string userName, string password) =>
+        Task.Run(() => LoginAsync(userName, password)).GetAwaiter().GetResult();
+
     public Task<User> LoginAsync(string userName, string password, CancellationToken cancellationToken = default) =>
         SignInAsync("api/v1/auth/login", new { username = userName, password }, null, cancellationToken);
+
+    /// <inheritdoc cref="RegisterAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public User Register(string userName, string password, string? displayName = null,
+        string? email = null) =>
+        Task.Run(() => RegisterAsync(userName, password, displayName, email)).GetAwaiter().GetResult();
 
     public Task<User> RegisterAsync(string userName, string password, string? displayName = null,
         string? email = null, CancellationToken cancellationToken = default) =>
         SignInAsync("api/v1/auth/register", new { username = userName, password, displayName, email },
             null, cancellationToken);
 
+    /// <inheritdoc cref="LoginGuestAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public User LoginGuest() =>
+        Task.Run(() => LoginGuestAsync()).GetAwaiter().GetResult();
+
     public Task<User> LoginGuestAsync(CancellationToken cancellationToken = default) =>
         SignInAsync("api/v1/auth/guest", new { }, null, cancellationToken);
+
+    /// <inheritdoc cref="LoginSocialAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public (User User, bool Created) LoginSocial(string provider, string token, string? displayName = null) =>
+        Task.Run(() => LoginSocialAsync(provider, token, displayName)).GetAwaiter().GetResult();
 
     /// <summary>Signs in with a token obtained from the selected provider's SDK.</summary>
     public async Task<(User User, bool Created)> LoginSocialAsync(string provider, string token,
@@ -63,14 +84,29 @@ public sealed class Client
         return (user, created);
     }
 
+    /// <inheritdoc cref="RequestPasswordResetAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void RequestPasswordReset(string email) =>
+        Task.Run(() => RequestPasswordResetAsync(email)).GetAwaiter().GetResult();
+
     /// <summary>Requests a reset code. Success does not indicate whether any email was sent.</summary>
     public Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, "api/v1/auth/password/forgot", new { email }, null, cancellationToken);
+
+    /// <inheritdoc cref="ResetPasswordAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void ResetPassword(string email, string code, string newPassword) =>
+        Task.Run(() => ResetPasswordAsync(email, code, newPassword)).GetAwaiter().GetResult();
 
     public Task ResetPasswordAsync(string email, string code, string newPassword,
         CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, "api/v1/auth/password/reset", new { email, code, newPassword }, null,
             cancellationToken);
+
+    /// <inheritdoc cref="CheckHealthAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public string CheckHealth() =>
+        Task.Run(() => CheckHealthAsync()).GetAwaiter().GetResult();
 
     public async Task<string> CheckHealthAsync(CancellationToken cancellationToken = default)
     {
@@ -78,6 +114,11 @@ public sealed class Client
             .ConfigureAwait(false);
         return Read<HealthResponse>(response).Status;
     }
+
+    /// <inheritdoc cref="ContinueSessionAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public static User? ContinueSession(ISessionStore sessionStore, HttpClient? httpClient = null) =>
+        Task.Run(() => ContinueSessionAsync(sessionStore, httpClient: httpClient)).GetAwaiter().GetResult();
 
     /// <summary>Restores one saved session, or returns null when sign-in is required.</summary>
     public static async Task<User?> ContinueSessionAsync(ISessionStore sessionStore,

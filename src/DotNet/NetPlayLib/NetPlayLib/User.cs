@@ -31,12 +31,28 @@ public sealed class User
     public IdentityClient Identities { get; }
     public PasswordClient Password { get; }
 
+    /// <inheritdoc cref="LogoutAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void Logout() =>
+        Task.Run(() => LogoutAsync()).GetAwaiter().GetResult();
+
     public Task LogoutAsync(CancellationToken cancellationToken = default) =>
         session.LogoutAsync(cancellationToken);
+
+    /// <inheritdoc cref="UpgradeGuestAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void UpgradeGuest(string newPassword, string? userName = null) =>
+        Task.Run(() => UpgradeGuestAsync(newPassword, userName)).GetAwaiter().GetResult();
 
     public Task UpgradeGuestAsync(string newPassword, string? userName = null,
         CancellationToken cancellationToken = default) =>
         session.SetPasswordAsync(newPassword, userName, guestOnly: true, cancellationToken);
+
+    /// <inheritdoc cref="RequestDeletionAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public AccountDeletionResult RequestDeletion(string? currentPassword = null, string? provider = null,
+        string? token = null, string? authorizationCode = null) =>
+        Task.Run(() => RequestDeletionAsync(currentPassword, provider, token, authorizationCode)).GetAwaiter().GetResult();
 
     /// <summary>Requests deletion and signs out. A guest can use the saved guest credential.</summary>
     public Task<AccountDeletionResult> RequestDeletionAsync(string? currentPassword = null,

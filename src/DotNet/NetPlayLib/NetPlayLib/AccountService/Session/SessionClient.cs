@@ -7,6 +7,11 @@ public sealed class SessionClient
 
     internal SessionClient(Session session) => this.session = session;
 
+    /// <inheritdoc cref="ListAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public IReadOnlyList<SessionInfo> List() =>
+        Task.Run(() => ListAsync()).GetAwaiter().GetResult();
+
     public async Task<IReadOnlyList<SessionInfo>> ListAsync(CancellationToken cancellationToken = default)
     {
         var response = await session.SendAsync(HttpMethod.Get, Path, null, cancellationToken)
@@ -14,8 +19,18 @@ public sealed class SessionClient
         return Client.Read<SessionInfo[]>(response);
     }
 
+    /// <inheritdoc cref="RevokeAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void Revoke(Guid sessionId) =>
+        Task.Run(() => RevokeAsync(sessionId)).GetAwaiter().GetResult();
+
     public Task RevokeAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
         session.RevokeAsync(sessionId, cancellationToken);
+
+    /// <inheritdoc cref="RevokeOthersAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void RevokeOthers() =>
+        Task.Run(() => RevokeOthersAsync()).GetAwaiter().GetResult();
 
     public Task RevokeOthersAsync(CancellationToken cancellationToken = default) =>
         session.SendAsync(HttpMethod.Delete, Path, null, cancellationToken);

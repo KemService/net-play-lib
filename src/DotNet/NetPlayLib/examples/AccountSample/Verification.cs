@@ -21,6 +21,7 @@ internal static class Verification
         await CheckWriteRetryAsync();
         await CheckRemainingApisAsync();
         await CheckGuestDeletionAsync();
+        await CheckBlockingApisAsync();
         Console.WriteLine("Account Service verification passed.");
     }
 
@@ -376,6 +377,111 @@ internal static class Verification
         await user.RequestDeletionAsync();
         Check(!user.IsGuest && store.Data is null && user.SessionStatus == SessionStatus.SignedOut,
             "Guest deletion clears both session and guest credentials.");
+    }
+
+    private static async Task CheckBlockingApisAsync()
+    {
+        Type[] clients =
+        [
+            typeof(Client), typeof(NetPlayLib.User), typeof(ProfileClient), typeof(GameDataClient),
+            typeof(NetPlayLib.AccountService.Identity.IdentityClient),
+            typeof(NetPlayLib.AccountService.Password.PasswordClient), typeof(SessionClient)
+        ];
+        var count = 0;
+        foreach (var clientType in clients)
+        {
+            foreach (var asyncMethod in clientType.GetMethods().Where(method => method.Name.EndsWith("Async", StringComparison.Ordinal)))
+            {
+                var parameters = asyncMethod.GetParameters()
+                    .Where(parameter => parameter.ParameterType != typeof(CancellationToken)).ToArray();
+                var blockingMethod = clientType.GetMethod(asyncMethod.Name[..^5],
+                    parameters.Select(parameter => parameter.ParameterType).ToArray());
+                var returnType = asyncMethod.ReturnType == typeof(Task)
+                    ? typeof(void)
+                    : asyncMethod.ReturnType.GetGenericArguments().Single();
+                Check(blockingMethod is not null && blockingMethod.ReturnType == returnType &&
+                    blockingMethod.IsStatic == asyncMethod.IsStatic,
+                    $"Missing or incompatible blocking counterpart for {clientType.Name}.{asyncMethod.Name}.");
+                count++;
+            }
+        }
+
+        Check(count == 25, "All 25 Account SDK methods have blocking counterparts.");
+
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            // This context has no message pump while the caller is blocked.
+            SynchronizationContext.SetSynchronizationContext(new BlockingCallerContext());
+            try
+            {
+                using var transport = new HttpClient(new Stub(async request =>
+                {
+                    await Task.Yield();
+                    return request.RequestUri!.AbsolutePath.EndsWith("/auth/login", StringComparison.Ordinal)
+                        ? Ok(Pair("blocking"))
+                        : Error(HttpStatusCode.ServiceUnavailable, "SERVICE_UNAVAILABLE");
+                }));
+                var store = new YieldingSessionStore();
+                var client = new Client(Provider, store, transport);
+                var user = client.Login("player", "test-password");
+                var restored = Client.ContinueSession(store, transport);
+                Check(restored is not null && restored.AccountServiceUrl == user.AccountServiceUrl,
+                    "Blocking login saves a session and blocking restoration loads it.");
+                try
+                {
+                    client.CheckHealth();
+                    throw new InvalidOperationException("Expected a blocking API error.");
+                }
+                catch (ApiException error) when (error.ErrorCode == "SERVICE_UNAVAILABLE")
+                {
+                }
+
+                completed.SetResult();
+            }
+            catch (Exception error)
+            {
+                completed.SetException(error);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(null);
+            }
+        }) { IsBackground = true };
+
+        thread.Start();
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    private sealed class BlockingCallerContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback callback, object? state)
+        {
+            // A continuation posted here cannot run until the blocking call returns.
+        }
+    }
+
+    private sealed class YieldingSessionStore : ISessionStore
+    {
+        private SessionData? data;
+
+        public async ValueTask<SessionData?> LoadAsync(CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            return data;
+        }
+
+        public async ValueTask SaveAsync(SessionData session, CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            data = session;
+        }
+
+        public ValueTask DeleteAsync(CancellationToken cancellationToken = default)
+        {
+            data = null;
+            return ValueTask.CompletedTask;
+        }
     }
 
     private static async Task CheckApiErrorAsync(Func<Task> operation, string code)

@@ -51,6 +51,34 @@ public sealed class Client
     public Task<User> LoginGuestAsync(CancellationToken cancellationToken = default) =>
         SignInAsync("api/v1/auth/guest", new { }, null, cancellationToken);
 
+    /// <summary>Signs in with a token obtained from the selected provider's SDK.</summary>
+    public async Task<(User User, bool Created)> LoginSocialAsync(string provider, string token,
+        string? displayName = null, CancellationToken cancellationToken = default)
+    {
+        object body = displayName is null ? new { provider, token } : new { provider, token, displayName };
+        var response = await SendAsync(HttpMethod.Post, "api/v1/auth/social", body, null, cancellationToken)
+            .ConfigureAwait(false);
+        var created = response.GetProperty("created").GetBoolean();
+        var user = await OpenSessionAsync(Read<TokenResponse>(response), null).ConfigureAwait(false);
+        return (user, created);
+    }
+
+    /// <summary>Requests a reset code. Success does not indicate whether any email was sent.</summary>
+    public Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, "api/v1/auth/password/forgot", new { email }, null, cancellationToken);
+
+    public Task ResetPasswordAsync(string email, string code, string newPassword,
+        CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, "api/v1/auth/password/reset", new { email, code, newPassword }, null,
+            cancellationToken);
+
+    public async Task<string> CheckHealthAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(HttpMethod.Get, "healthz", null, null, cancellationToken)
+            .ConfigureAwait(false);
+        return Read<HealthResponse>(response).Status;
+    }
+
     /// <summary>Restores one saved session, or returns null when sign-in is required.</summary>
     public static async Task<User?> ContinueSessionAsync(ISessionStore sessionStore,
         CancellationToken cancellationToken = default, HttpClient? httpClient = null)
@@ -97,6 +125,11 @@ public sealed class Client
         if (path == "api/v1/auth/guest" && string.IsNullOrEmpty(guestToken))
             throw new JsonException("The guest sign-in response did not include a guest token.");
 
+        return await OpenSessionAsync(tokens, guestToken).ConfigureAwait(false);
+    }
+
+    private async Task<User> OpenSessionAsync(TokenResponse tokens, string? guestToken)
+    {
         var data = tokens.ToSessionData(AccountServiceUrl, guestToken);
         if (sessionStore is not null)
             await sessionStore.SaveAsync(data, CancellationToken.None).ConfigureAwait(false);
@@ -136,6 +169,8 @@ public sealed class Client
 
     internal static T Read<T>(JsonElement value) =>
         value.Deserialize<T>(JsonOptions) ?? throw new JsonException("The Account Service response has no data.");
+
+    private sealed record HealthResponse(string Status);
 
     private sealed record Envelope(bool Success, string? ErrorCode, string? ErrorMessage, JsonElement Data);
 

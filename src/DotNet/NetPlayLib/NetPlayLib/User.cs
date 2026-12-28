@@ -1,6 +1,9 @@
 using NetPlayLib.AccountService;
 using NetPlayLib.AccountService.GameData;
 using NetPlayLib.AccountService.Profile;
+using NetPlayLib.AccountService.Identity;
+using NetPlayLib.AccountService.Password;
+using NetPlayLib.AccountService.Session;
 using AccountSession = NetPlayLib.AccountService.Session.Session;
 
 namespace NetPlayLib;
@@ -14,6 +17,9 @@ public sealed class User
         this.session = session;
         Profile = new ProfileClient(session);
         GameData = new GameDataClient(session);
+        Sessions = new SessionClient(session);
+        Identities = new IdentityClient(session);
+        Password = new PasswordClient(session);
     }
 
     public Uri AccountServiceUrl => session.AccountServiceUrl;
@@ -21,12 +27,21 @@ public sealed class User
     public SessionStatus SessionStatus => session.Status;
     public ProfileClient Profile { get; }
     public GameDataClient GameData { get; }
+    public SessionClient Sessions { get; }
+    public IdentityClient Identities { get; }
+    public PasswordClient Password { get; }
 
     public Task LogoutAsync(CancellationToken cancellationToken = default) =>
         session.LogoutAsync(cancellationToken);
 
     public Task UpgradeGuestAsync(string newPassword, string? userName = null,
         CancellationToken cancellationToken = default) =>
-        session.UpgradeGuestAsync(newPassword, userName, cancellationToken);
+        session.SetPasswordAsync(newPassword, userName, guestOnly: true, cancellationToken);
+
+    /// <summary>Requests deletion and signs out. A guest can use the saved guest credential.</summary>
+    public Task<AccountDeletionResult> RequestDeletionAsync(string? currentPassword = null,
+        string? provider = null, string? token = null, string? authorizationCode = null,
+        CancellationToken cancellationToken = default) =>
+        session.RequestDeletionAsync(currentPassword, provider, token, authorizationCode, cancellationToken);
 }
 

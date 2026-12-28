@@ -5,7 +5,7 @@ using NetPlayLib.GameRelay.Protocol;
 namespace NetPlayLib.GameRelay.Http;
 
 /// <summary>The relay's public HTTP API.</summary>
-public sealed class RelayHttpClient : IDisposable
+public sealed partial class RelayHttpClient : IDisposable
 {
     #region Fields
 

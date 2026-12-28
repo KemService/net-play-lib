@@ -1,6 +1,6 @@
 namespace NetPlayLib.AccountService.Session;
 
-public sealed class SessionClient
+public sealed partial class SessionClient
 {
     #region Fields
 

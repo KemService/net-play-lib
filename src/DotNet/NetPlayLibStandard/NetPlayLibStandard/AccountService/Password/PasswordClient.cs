@@ -2,7 +2,7 @@ using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.Password;
 
-public sealed class PasswordClient
+public sealed partial class PasswordClient
 {
     #region Fields
 

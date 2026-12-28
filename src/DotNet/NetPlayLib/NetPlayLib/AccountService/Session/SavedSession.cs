@@ -1,7 +1,7 @@
 namespace NetPlayLib.AccountService.Session;
 
 /// <summary>A saved account session that can be passed back to the library without handling its tokens.</summary>
-public sealed class SavedSession
+public sealed partial class SavedSession
 {
     #region Fields
 

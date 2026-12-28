@@ -6,7 +6,7 @@ using NetPlayLib.Utils;
 
 namespace NetPlayLib.AccountService;
 
-public sealed class AccountClient
+public sealed partial class AccountClient
 {
     #region Fields
 

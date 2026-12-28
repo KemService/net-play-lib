@@ -6,7 +6,7 @@ using NetPlayLib.GameMatchMaking.Team;
 
 namespace NetPlayLib.GameMatchMaking;
 
-public sealed class MatchmakingClient : IDisposable, IAsyncDisposable
+public sealed partial class MatchmakingClient : IDisposable, IAsyncDisposable
 {
     #region Fields
 

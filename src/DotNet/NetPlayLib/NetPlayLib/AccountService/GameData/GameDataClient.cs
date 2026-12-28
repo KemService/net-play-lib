@@ -4,7 +4,7 @@ using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.GameData;
 
-public sealed class GameDataClient
+public sealed partial class GameDataClient
 {
     #region Fields
 

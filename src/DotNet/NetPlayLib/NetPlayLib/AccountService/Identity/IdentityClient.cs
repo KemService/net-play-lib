@@ -2,7 +2,7 @@ using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.Identity;
 
-public sealed class IdentityClient
+public sealed partial class IdentityClient
 {
     #region Fields
 

@@ -2,7 +2,7 @@ using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.Games;
 
-public sealed class GamesClient
+public sealed partial class GamesClient
 {
     #region Fields
 

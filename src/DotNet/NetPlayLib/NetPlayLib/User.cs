@@ -10,7 +10,7 @@ using NetPlayLib.GameMatchMaking;
 
 namespace NetPlayLib;
 
-public sealed class User
+public sealed partial class User
 {
     #region Fields
 

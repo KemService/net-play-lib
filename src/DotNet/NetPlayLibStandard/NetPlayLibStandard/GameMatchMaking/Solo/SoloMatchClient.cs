@@ -4,7 +4,7 @@ using NetPlayLib.GameMatchMaking.Protocol;
 
 namespace NetPlayLib.GameMatchMaking.Solo;
 
-public sealed class SoloMatchClient
+public sealed partial class SoloMatchClient
 {
     #region Fields
 

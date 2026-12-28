@@ -2,7 +2,7 @@ using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.Bans;
 
-public sealed class BanClient
+public sealed partial class BanClient
 {
     #region Fields
 

@@ -4,6 +4,7 @@ using NetPlayLib.GameMatchMaking.Custom;
 using NetPlayLib.GameMatchMaking.Solo;
 using NetPlayLib.GameMatchMaking.Team;
 using NetPlayLib.GameRelay;
+using NetPlayLib.GameRelay.Http;
 
 namespace ExampleChat;
 
@@ -231,10 +232,46 @@ public sealed partial class ClientState
     private async Task JoinMatchAsync(MatchFound match)
     {
         Log($"Tìm được trận {match.MatchId}: đội {match.Team}, {match.Players.Count} người. Đang vào...");
-        var scheme = Settings.SecureRelay ? "wss" : "ws";
-        var options = new RelayOptions(new UriBuilder(scheme, match.ServerHost, match.ServerPort, "/ws").Uri);
+        var options = await GetMatchOptionsAsync(match);
+        Log($"Vào trận bằng {options.Endpoint.Scheme}.");
         await RoomView.LeaveAsync();
         await RoomView.AttachAsync(await RelayClient.JoinMatchAsync(options, match.JoinToken), options);
+    }
+
+    /// <summary>The chosen transport, or WebSocket when it cannot be used, so that the match is not missed.</summary>
+    private async Task<RelayOptions> GetMatchOptionsAsync(MatchFound match)
+    {
+        var scheme = Settings.SecureRelay ? "wss" : "ws";
+        var webSocket = new RelayOptions(new UriBuilder(scheme, match.ServerHost, match.ServerPort, "/ws").Uri);
+        var transport = Settings.MatchTransport;
+        if (transport is not ("tcp" or "kcp"))
+            return webSocket;
+
+        // The match only names the WebSocket port. The other ports come from the configured relay, so this is right
+        // only when the match runs on that relay or on one that uses the same ports.
+        using var http = new RelayHttpClient(new Uri(Settings.RelayUrl));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var result = await http.TryGetProtocolsAsync(timeout.Token);
+        if (result.Value is not { } protocols)
+        {
+            Log($"Không hỏi được relay về {transport}, dùng {scheme}: {result.ErrorMessage}");
+            return webSocket;
+        }
+
+        var endpoint = transport == "tcp"
+            ? protocols.GetTcpEndpoint(match.ServerHost)
+            : protocols.GetKcpEndpoint(match.ServerHost);
+        if (endpoint is null)
+        {
+            Log($"Relay không bật {transport}, dùng {scheme}.");
+            return webSocket;
+        }
+        if (Settings.SecureRelay && endpoint.Scheme != "tcps")
+        {
+            Log($"{transport} không mã hoá, dùng {scheme}.");
+            return webSocket;
+        }
+        return new RelayOptions(endpoint) { MaxPacketSizeBytes = protocols.MaxPacketSizeBytes };
     }
 
     /// <summary>After the relay seat is gone, tells matchmaking that the player is back.</summary>

@@ -48,6 +48,25 @@ public partial class Dialog : Window
         return dialog.chosen;
     }
 
+    /// <summary>
+    /// Shows <paramref name="message"/> while the work runs, then its result in the same popup. Closing the popup
+    /// early cancels the work.
+    /// </summary>
+    public static void Wait(Window owner, string title, string message, Func<CancellationToken, Task<string>> work)
+    {
+        var dialog = new Dialog(title, message, ["Huỷ"]) { Owner = owner };
+        using var closing = new CancellationTokenSource();
+        dialog.Loaded += async (_, _) =>
+        {
+            Ui.Show(dialog.WaitBar, true);
+            dialog.MessageText.Text = await work(closing.Token);
+            Ui.Show(dialog.WaitBar, false);
+            ((Button)dialog.ButtonPanel.Children[0]).Content = "Đóng";
+        };
+        dialog.ShowDialog();
+        closing.Cancel();
+    }
+
     private void Choose(object sender, RoutedEventArgs e)
     {
         chosen = (int)((Button)sender).Tag;

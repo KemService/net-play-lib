@@ -6,6 +6,7 @@
         Foreground="{StaticResource TextBrush}">
     <StackPanel Margin="16">
         <TextBlock x:Name="MessageText" Margin="3,0,3,16" TextWrapping="Wrap" />
+        <ProgressBar x:Name="WaitBar" Height="6" Margin="3,0,3,16" IsIndeterminate="True" Visibility="Collapsed" />
         <WrapPanel x:Name="ButtonPanel" HorizontalAlignment="Right" />
     </StackPanel>
 </Window>

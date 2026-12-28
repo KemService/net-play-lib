@@ -23,6 +23,9 @@ public sealed class AppSettings
     public string Region { get; set; } = "";
     public bool SecureRelay { get; set; }
 
+    /// <summary><c>ws</c>, <c>tcp</c> or <c>kcp</c>, for rooms found by matchmaking.</summary>
+    public string MatchTransport { get; set; } = "ws";
+
     #endregion
 
     #region Storage

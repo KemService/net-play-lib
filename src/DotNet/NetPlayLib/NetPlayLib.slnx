@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="ExampleChat/ExampleChat.csproj" Id="79990f53-8170-4dbe-8523-224464264e22" />
+  <Project Path="GameRelayClient/GameRelayClient.csproj" />
+  <Project Path="NetPlayLib/NetPlayLib.csproj" />
+</Solution>

@@ -1,0 +1,9 @@
+{
+  "name": "KemService.NetPlayLib.Editor",
+  "rootNamespace": "NetPlayLib.UnitySupport.Editor",
+  "references": [],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}

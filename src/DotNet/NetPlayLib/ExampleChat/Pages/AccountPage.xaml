@@ -1,0 +1,118 @@
+<UserControl x:Class="ExampleChat.Pages.AccountPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="600">
+            <TextBlock x:Name="TitleText" Style="{StaticResource Title}" />
+
+            <StackPanel x:Name="ProfilePanel">
+                <GroupBox Header="Avatar">
+                    <DockPanel>
+                        <ContentControl x:Name="AvatarView" Style="{StaticResource Avatar}" Width="72" Height="72"
+                                        Margin="3,3,12,3" />
+                        <StackPanel VerticalAlignment="Center">
+                            <WrapPanel>
+                                <Button Content="Chọn ảnh…" Click="ChooseAvatar" />
+                                <Button x:Name="RemoveAvatarButton" Content="Gỡ" Click="RemoveAvatar" />
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="JPEG hoặc PNG, tối đa 2 MB và 2048×2048. Người cùng phòng sẽ thấy ảnh này." />
+                        </StackPanel>
+                    </DockPanel>
+                </GroupBox>
+                <GroupBox Header="Hồ sơ">
+                    <StackPanel>
+                        <TextBlock x:Name="ProfileText" Style="{StaticResource Hint}" />
+                        <TextBlock Style="{StaticResource Label}" Text="Tên hiển thị" />
+                        <TextBox x:Name="NameBox" />
+                        <TextBlock Style="{StaticResource Label}" Text="Email" />
+                        <TextBox x:Name="EmailBox" />
+                        <TextBlock Style="{StaticResource Label}" Text="Mật khẩu hiện tại (khi server yêu cầu)" />
+                        <PasswordBox x:Name="ProfilePasswordInput" />
+                        <Button Style="{StaticResource Primary}" Margin="3,10,3,3" HorizontalAlignment="Left"
+                                Content="Cập nhật" Click="UpdateProfile" />
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Header="Xác minh email">
+                    <WrapPanel>
+                        <Button Content="Gửi mã xác minh" Click="RequestEmailVerification" />
+                        <TextBlock Style="{StaticResource Caption}" Text="Mã" />
+                        <TextBox x:Name="VerifyCodeBox" />
+                        <Button Content="Xác minh" Click="VerifyEmail" />
+                    </WrapPanel>
+                </GroupBox>
+                <GroupBox Header="Game đã chơi">
+                    <ListBox x:Name="PlayedList" MaxHeight="120" MinHeight="40" />
+                </GroupBox>
+                <GroupBox Header="Đang bị ban">
+                    <ListBox x:Name="BanList" MaxHeight="120" MinHeight="40" />
+                </GroupBox>
+            </StackPanel>
+
+            <StackPanel x:Name="SecurityPanel">
+                <TextBlock Style="{StaticResource Label}" Text="Mật khẩu hiện tại" />
+                <PasswordBox x:Name="CurrentPasswordInput" />
+                <GroupBox Header="Mật khẩu">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="Mật khẩu mới" />
+                        <PasswordBox x:Name="NewPasswordInput" />
+                        <WrapPanel>
+                            <Button Content="Đổi" Click="ChangePassword" />
+                            <Button Content="Đặt lần đầu" Click="SetPassword" />
+                        </WrapPanel>
+                        <WrapPanel x:Name="UpgradePanel">
+                            <TextBlock Style="{StaticResource Caption}" Text="Username (tuỳ chọn)" />
+                            <TextBox x:Name="UpgradeNameBox" />
+                            <Button Content="Nâng cấp guest bằng mật khẩu mới" Click="UpgradeGuest" />
+                        </WrapPanel>
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Header="Liên kết social">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Label}" Text="Provider" />
+                        <TextBox x:Name="ProviderBox" />
+                        <TextBlock Style="{StaticResource Label}" Text="Token" />
+                        <PasswordBox x:Name="TokenInput" />
+                        <WrapPanel>
+                            <Button Content="Xem" Click="LoadIdentities" />
+                            <Button Content="Liên kết" Click="LinkIdentity" />
+                            <Button Content="Gỡ" Click="UnlinkIdentity" />
+                        </WrapPanel>
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Header="Xoá tài khoản">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Dùng mật khẩu hiện tại ở trên, hoặc provider và token ở khung social." />
+                        <WrapPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="Apple authorization code" />
+                            <TextBox x:Name="AuthorizationCodeBox" />
+                            <Button Content="Yêu cầu xoá" Click="RequestDeletion" />
+                        </WrapPanel>
+                    </StackPanel>
+                </GroupBox>
+            </StackPanel>
+
+            <StackPanel x:Name="SessionsPanel">
+                <ListBox x:Name="SessionList" Height="260" Margin="3" />
+                <WrapPanel>
+                    <Button Content="Tải lại" Click="ListSessions" />
+                    <Button Content="Thu hồi phiên đã chọn" Click="RevokeSession" />
+                    <Button Content="Thu hồi các phiên khác" Click="RevokeOtherSessions" />
+                </WrapPanel>
+            </StackPanel>
+
+            <StackPanel x:Name="DataPanel">
+                <WrapPanel>
+                    <ComboBox x:Name="GameBox" MinWidth="200" DisplayMemberPath="Name" SelectedValuePath="Code"
+                              SelectionChanged="GameChanged" />
+                    <Button Content="Đọc" Click="LoadGameData" />
+                    <Button Style="{StaticResource Primary}" Content="Lưu" Click="SaveGameData" />
+                    <TextBlock x:Name="VersionText" Style="{StaticResource Caption}" />
+                </WrapPanel>
+                <TextBox x:Name="DataBox" Height="300" AcceptsReturn="True" TextWrapping="Wrap"
+                         VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

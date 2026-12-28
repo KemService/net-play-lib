@@ -1,0 +1,1430 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>GameRelayClientStandard</name>
+    </assembly>
+    <members>
+        <member name="M:NetPlayLib.GameRelay.Connection.RelayConnection.CloseAsync(System.UInt16,System.Threading.CancellationToken)">
+            <summary>
+            Closes with the given code. In the lobby 1000 frees the seat; during a match, and with any other code,
+            the seat is kept.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.RelayEvent">
+            <summary>
+            Base type of the events read from <see cref="M:NetPlayLib.GameRelay.RelayClient.ReadEventsAsync(System.Threading.CancellationToken)"/>.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.PeerJoined">
+            <summary>
+            A player joined or came back.
+            </summary>
+            <param name="PeerId">The player's peer ID.</param>
+            <param name="PlayerId">The Matchmaking user ID, or null.</param>
+            <param name="Team">The team, or null.</param>
+            <param name="Reason">Why, as named by the server.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.PeerJoined.#ctor(System.UInt16,System.String,System.Nullable{System.Int32},System.String)">
+            <summary>
+            A player joined or came back.
+            </summary>
+            <param name="PeerId">The player's peer ID.</param>
+            <param name="PlayerId">The Matchmaking user ID, or null.</param>
+            <param name="Team">The team, or null.</param>
+            <param name="Reason">Why, as named by the server.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.PeerJoined.PeerId">
+            <summary>The player's peer ID.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.PeerJoined.PlayerId">
+            <summary>The Matchmaking user ID, or null.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.PeerJoined.Team">
+            <summary>The team, or null.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.PeerJoined.Reason">
+            <summary>Why, as named by the server.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.PeerLeft">
+            <summary>
+            A player disconnected or left.
+            </summary>
+            <param name="PeerId">The player's peer ID.</param>
+            <param name="Reason">Why; <c>disconnected</c> means the seat is still reserved.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.PeerLeft.#ctor(System.UInt16,System.String)">
+            <summary>
+            A player disconnected or left.
+            </summary>
+            <param name="PeerId">The player's peer ID.</param>
+            <param name="Reason">Why; <c>disconnected</c> means the seat is still reserved.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.PeerLeft.PeerId">
+            <summary>The player's peer ID.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.PeerLeft.Reason">
+            <summary>Why; <c>disconnected</c> means the seat is still reserved.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.MasterAssigned">
+            <summary>
+            The room got its first Master.
+            </summary>
+            <param name="MasterPeerId">The Master.</param>
+            <param name="Reason">Why, as named by the server.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.MasterAssigned.#ctor(System.UInt16,System.String)">
+            <summary>
+            The room got its first Master.
+            </summary>
+            <param name="MasterPeerId">The Master.</param>
+            <param name="Reason">Why, as named by the server.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.MasterAssigned.MasterPeerId">
+            <summary>The Master.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.MasterAssigned.Reason">
+            <summary>Why, as named by the server.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.MasterChanged">
+            <summary>
+            The Master changed.
+            </summary>
+            <param name="OldMasterPeerId">The previous Master.</param>
+            <param name="MasterPeerId">The new Master.</param>
+            <param name="Reason">Why, as named by the server.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.MasterChanged.#ctor(System.UInt16,System.UInt16,System.String)">
+            <summary>
+            The Master changed.
+            </summary>
+            <param name="OldMasterPeerId">The previous Master.</param>
+            <param name="MasterPeerId">The new Master.</param>
+            <param name="Reason">Why, as named by the server.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.MasterChanged.OldMasterPeerId">
+            <summary>The previous Master.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.MasterChanged.MasterPeerId">
+            <summary>The new Master.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.MasterChanged.Reason">
+            <summary>Why, as named by the server.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.RoomClosed">
+            <summary>
+            The room ended.
+            </summary>
+            <param name="Reason">Why, as named by the server.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.RoomClosed.#ctor(System.String)">
+            <summary>
+            The room ended.
+            </summary>
+            <param name="Reason">Why, as named by the server.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.RoomClosed.Reason">
+            <summary>Why, as named by the server.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.Kicked">
+            <summary>
+            You were removed from the room.
+            </summary>
+            <param name="MasterPeerId">Who removed you.</param>
+            <param name="Reason">The Master's text. Sanitize it before showing.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.Kicked.#ctor(System.UInt16,System.String)">
+            <summary>
+            You were removed from the room.
+            </summary>
+            <param name="MasterPeerId">Who removed you.</param>
+            <param name="Reason">The Master's text. Sanitize it before showing.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.Kicked.MasterPeerId">
+            <summary>Who removed you.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.Kicked.Reason">
+            <summary>The Master's text. Sanitize it before showing.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.RoomLockChanged">
+            <summary>
+            The room was locked or unlocked.
+            </summary>
+            <param name="Locked">Whether new guests are refused.</param>
+            <param name="MasterPeerId">Who changed it.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.RoomLockChanged.#ctor(System.Boolean,System.UInt16)">
+            <summary>
+            The room was locked or unlocked.
+            </summary>
+            <param name="Locked">Whether new guests are refused.</param>
+            <param name="MasterPeerId">Who changed it.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.RoomLockChanged.Locked">
+            <summary>Whether new guests are refused.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.RoomLockChanged.MasterPeerId">
+            <summary>Who changed it.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.MatchStarted">
+            <summary>
+            The match started.
+            </summary>
+            <param name="StartedAt">When.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.MatchStarted.#ctor(System.DateTimeOffset)">
+            <summary>
+            The match started.
+            </summary>
+            <param name="StartedAt">When.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.MatchStarted.StartedAt">
+            <summary>When.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.InviteCodeChanged">
+            <summary>
+            The invite code was replaced.
+            </summary>
+            <param name="InviteCode">The new code. It is a secret.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.InviteCodeChanged.#ctor(System.String)">
+            <summary>
+            The invite code was replaced.
+            </summary>
+            <param name="InviteCode">The new code. It is a secret.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.InviteCodeChanged.InviteCode">
+            <summary>The new code. It is a secret.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.InviteCodeChanged.ToString">
+            <summary>
+            Returns the type name only, so that no secret reaches a log.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.ChatMessage">
+            <summary>
+            A chat message. The text is untrusted.
+            </summary>
+            <param name="SenderPeerId">Who sent it.</param>
+            <param name="Scope"><c>room</c> or <c>private</c>.</param>
+            <param name="Message">The text.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.ChatMessage.#ctor(System.UInt16,System.String,System.String)">
+            <summary>
+            A chat message. The text is untrusted.
+            </summary>
+            <param name="SenderPeerId">Who sent it.</param>
+            <param name="Scope"><c>room</c> or <c>private</c>.</param>
+            <param name="Message">The text.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.ChatMessage.SenderPeerId">
+            <summary>Who sent it.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.ChatMessage.Scope">
+            <summary><c>room</c> or <c>private</c>.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.ChatMessage.Message">
+            <summary>The text.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.ChatMessage.ToString">
+            <summary>
+            Returns the type name only, so that chat does not reach a log.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.UserDataChanged">
+            <summary>
+            A player's <c>user_data</c>. <see cref="P:NetPlayLib.GameRelay.Events.UserDataChanged.ErrorCode"/> is set when it did not fit in a frame.
+            </summary>
+            <param name="PlayerId">The player.</param>
+            <param name="UserData">The data, or null when it could not be sent.</param>
+            <param name="ErrorCode">The server's <c>error_code</c>, or null.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.UserDataChanged.#ctor(System.String,Newtonsoft.Json.Linq.JToken,System.String)">
+            <summary>
+            A player's <c>user_data</c>. <see cref="P:NetPlayLib.GameRelay.Events.UserDataChanged.ErrorCode"/> is set when it did not fit in a frame.
+            </summary>
+            <param name="PlayerId">The player.</param>
+            <param name="UserData">The data, or null when it could not be sent.</param>
+            <param name="ErrorCode">The server's <c>error_code</c>, or null.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.UserDataChanged.PlayerId">
+            <summary>The player.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.UserDataChanged.UserData">
+            <summary>The data, or null when it could not be sent.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.UserDataChanged.ErrorCode">
+            <summary>The server's <c>error_code</c>, or null.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.UserDataChanged.ToString">
+            <summary>
+            Returns the type name only, so that no data reaches a log.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.GameMessage">
+            <summary>
+            Game bytes from another peer. The payload is untrusted.
+            </summary>
+            <param name="SenderPeerId">Who sent it.</param>
+            <param name="Kind">How it was sent.</param>
+            <param name="Payload">The bytes.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.GameMessage.#ctor(System.UInt16,NetPlayLib.GameRelay.Events.GameMessageKind,System.ReadOnlyMemory{System.Byte})">
+            <summary>
+            Game bytes from another peer. The payload is untrusted.
+            </summary>
+            <param name="SenderPeerId">Who sent it.</param>
+            <param name="Kind">How it was sent.</param>
+            <param name="Payload">The bytes.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.GameMessage.SenderPeerId">
+            <summary>Who sent it.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.GameMessage.Kind">
+            <summary>How it was sent.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.GameMessage.Payload">
+            <summary>The bytes.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.GameMessage.ToString">
+            <summary>
+            Returns the type name only, so that no data reaches a log.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.GameMessageKind">
+            <summary>
+            How a game message was sent. The values are the protocol opcodes.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Events.GameMessageKind.ToMaster">
+            <summary>
+            Sent to the Master.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Events.GameMessageKind.ToPeer">
+            <summary>
+            Sent by the Master to you.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Events.GameMessageKind.Broadcast">
+            <summary>
+            Sent by the Master to everyone.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Events.GameMessageKind.Multicast">
+            <summary>
+            Sent by the Master to a set of players.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Events.GameMessageKind.Private">
+            <summary>
+            Sent by one player to you.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.RelayProtocolError">
+            <summary>
+            An error the server could not match to a command, such as a failed game frame. The connection stays open.
+            </summary>
+            <param name="Action">The command named by the server, if any.</param>
+            <param name="ErrorCode">The server's <c>error_code</c>.</param>
+            <param name="ErrorMessage">The server's message.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.RelayProtocolError.#ctor(System.String,System.String,System.String)">
+            <summary>
+            An error the server could not match to a command, such as a failed game frame. The connection stays open.
+            </summary>
+            <param name="Action">The command named by the server, if any.</param>
+            <param name="ErrorCode">The server's <c>error_code</c>.</param>
+            <param name="ErrorMessage">The server's message.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.RelayProtocolError.Action">
+            <summary>The command named by the server, if any.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.RelayProtocolError.ErrorCode">
+            <summary>The server's <c>error_code</c>.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.RelayProtocolError.ErrorMessage">
+            <summary>The server's message.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.RelayProtocolError.ToString">
+            <summary>
+            Returns the type name only.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Events.UnknownRelayEvent">
+            <summary>
+            An event this library version does not know.
+            </summary>
+            <param name="Opcode">The protocol opcode.</param>
+            <param name="Data">The raw event data. Untrusted.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.UnknownRelayEvent.#ctor(System.Byte,Newtonsoft.Json.Linq.JToken)">
+            <summary>
+            An event this library version does not know.
+            </summary>
+            <param name="Opcode">The protocol opcode.</param>
+            <param name="Data">The raw event data. Untrusted.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.UnknownRelayEvent.Opcode">
+            <summary>The protocol opcode.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Events.UnknownRelayEvent.Data">
+            <summary>The raw event data. Untrusted.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Events.UnknownRelayEvent.ToString">
+            <summary>
+            Returns the type name only, so that no data reaches a log.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Http.DirectRoom">
+            <summary>
+            A new Direct room. Join with <see cref="P:NetPlayLib.GameRelay.Http.DirectRoom.JoinToken"/> within <see cref="P:NetPlayLib.GameRelay.Http.DirectRoom.TokenTtlSeconds"/>.
+            </summary>
+            <param name="RoomId">The room.</param>
+            <param name="InviteCode">Secret that guests join with.</param>
+            <param name="JoinToken">Secret that the creator joins with.</param>
+            <param name="TokenTtlSeconds">Lifetime of the join token in seconds.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.DirectRoom.#ctor(System.String,System.String,System.String,System.Int32)">
+            <summary>
+            A new Direct room. Join with <see cref="P:NetPlayLib.GameRelay.Http.DirectRoom.JoinToken"/> within <see cref="P:NetPlayLib.GameRelay.Http.DirectRoom.TokenTtlSeconds"/>.
+            </summary>
+            <param name="RoomId">The room.</param>
+            <param name="InviteCode">Secret that guests join with.</param>
+            <param name="JoinToken">Secret that the creator joins with.</param>
+            <param name="TokenTtlSeconds">Lifetime of the join token in seconds.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.DirectRoom.RoomId">
+            <summary>The room.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.DirectRoom.InviteCode">
+            <summary>Secret that guests join with.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.DirectRoom.JoinToken">
+            <summary>Secret that the creator joins with.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.DirectRoom.TokenTtlSeconds">
+            <summary>Lifetime of the join token in seconds.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.DirectRoom.ToString">
+            <summary>
+            Returns the type name only, so that no secret reaches a log.
+            </summary>
+            <summary>
+            Returns the type name only, so that no secret reaches a log.
+            </summary>
+            <summary>
+            Returns the type name only, so that no secret reaches a log.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Http.RelayHttpClient">
+            <summary>The relay's public HTTP API.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.#ctor(System.Uri)">
+            <summary>
+            Creates a client for one relay.
+            </summary>
+            <param name="baseUrl">The relay's HTTP address, for example <c>http://host:7778</c>.</param>
+            <exception cref="T:System.ArgumentNullException"><paramref name="baseUrl"/> is null.</exception>
+            <exception cref="T:System.ArgumentException">The URL is not an absolute http or https URL.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.IsHealthy">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.Http.RelayHttpClient.IsHealthyAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.IsHealthyAsync(System.Threading.CancellationToken)">
+            <summary>
+            Whether the process answers. This does not say that it accepts connections.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.Net.Http.HttpRequestException">The relay could not be reached.</exception>
+            <exception cref="T:System.OperationCanceledException">The request was canceled or took longer than 15 seconds.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.GetProtocols">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.Http.RelayHttpClient.GetProtocolsAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.GetProtocolsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Reads which transports accept connections.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <returns>The transports and limits.</returns>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the request. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.Net.Http.HttpRequestException">The relay could not be reached.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the request took longer than 15 seconds.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The response could not be read.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.CreateDirectRoom(System.Nullable{System.Int32})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.Http.RelayHttpClient.CreateDirectRoomAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.CreateDirectRoomAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary>
+            Creates a Direct room. Omit <paramref name="maxPlayers"/> to use the server's maximum.
+            </summary>
+            <param name="maxPlayers">Maximum players, or null.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <returns>The room and its secrets.</returns>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the request. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.Net.Http.HttpRequestException">The relay could not be reached.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the request took longer than 15 seconds.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The response could not be read.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.Dispose">
+            <summary>
+            Releases the HTTP client.
+            </summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.TryIsHealthy">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.Http.RelayHttpClient.TryIsHealthyAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.TryIsHealthyAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.Http.RelayHttpClient.IsHealthyAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.TryGetProtocols">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.Http.RelayHttpClient.TryGetProtocolsAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.TryGetProtocolsAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.Http.RelayHttpClient.GetProtocolsAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.TryCreateDirectRoom(System.Nullable{System.Int32})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.Http.RelayHttpClient.TryCreateDirectRoomAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayHttpClient.TryCreateDirectRoomAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.Http.RelayHttpClient.CreateDirectRoomAsync(System.Nullable{System.Int32},System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Http.RelayTransport">
+            <summary>
+            A transport the relay accepts.
+            </summary>
+            <param name="Name"><c>ws</c>, <c>tcp</c> or <c>kcp</c>.</param>
+            <param name="Path">The URL path, for WebSocket.</param>
+            <param name="Port">The port.</param>
+            <param name="Secure">Whether TLS is used.</param>
+            <param name="Subprotocol">The protocol version.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayTransport.#ctor(System.String,System.String,System.Int32,System.Boolean,System.String)">
+            <summary>
+            A transport the relay accepts.
+            </summary>
+            <param name="Name"><c>ws</c>, <c>tcp</c> or <c>kcp</c>.</param>
+            <param name="Path">The URL path, for WebSocket.</param>
+            <param name="Port">The port.</param>
+            <param name="Secure">Whether TLS is used.</param>
+            <param name="Subprotocol">The protocol version.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.RelayTransport.Name">
+            <summary><c>ws</c>, <c>tcp</c> or <c>kcp</c>.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.RelayTransport.Path">
+            <summary>The URL path, for WebSocket.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.RelayTransport.Port">
+            <summary>The port.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.RelayTransport.Secure">
+            <summary>Whether TLS is used.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.RelayTransport.Subprotocol">
+            <summary>The protocol version.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Http.RelayProtocols">
+            <summary>
+            The transports that accept connections right now.
+            </summary>
+            <param name="DirectRoomsEnabled">Whether Direct rooms can be created.</param>
+            <param name="MatchmakingEnabled">Whether Matchmaking rooms are served.</param>
+            <param name="MaxPacketSizeBytes">Use it for <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</param>
+            <param name="Protocols">The transports.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayProtocols.#ctor(System.Boolean,System.Boolean,System.Int32,System.Collections.Generic.IReadOnlyList{NetPlayLib.GameRelay.Http.RelayTransport})">
+            <summary>
+            The transports that accept connections right now.
+            </summary>
+            <param name="DirectRoomsEnabled">Whether Direct rooms can be created.</param>
+            <param name="MatchmakingEnabled">Whether Matchmaking rooms are served.</param>
+            <param name="MaxPacketSizeBytes">Use it for <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</param>
+            <param name="Protocols">The transports.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.RelayProtocols.DirectRoomsEnabled">
+            <summary>Whether Direct rooms can be created.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.RelayProtocols.MatchmakingEnabled">
+            <summary>Whether Matchmaking rooms are served.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.RelayProtocols.MaxPacketSizeBytes">
+            <summary>Use it for <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Http.RelayProtocols.Protocols">
+            <summary>The transports.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayProtocols.GetWebSocketEndpoint(System.String)">
+            <summary>The WebSocket endpoint, or <c>null</c> when WebSocket is not accepting connections.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayProtocols.GetTcpEndpoint(System.String)">
+            <summary>The TCP endpoint, or <c>null</c> when TCP is not accepting connections.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Http.RelayProtocols.GetKcpEndpoint(System.String)">
+            <summary>The KCP endpoint, or <c>null</c> when KCP is not accepting connections.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.RelayClient">
+            <summary>One seat in a relay room, over one connection.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayClient.State">
+            <summary>The latest room state. Read <see cref="P:NetPlayLib.GameRelay.Room.RoomState.ReconnectToken"/> here after joining.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.ReadEventsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Reads room events and game messages in wire order until the connection ends. Use a single consumer per connection. It completes normally after you leave or dispose.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The server or the network dropped the connection. <see cref="P:NetPlayLib.GameRelay.RelayClosedException.CanReconnect"/> tells whether to reconnect.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.IO.IOException">The events were not read fast enough.</exception>
+            <exception cref="T:System.OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.ReadEvents">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.ReadEventsAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread whenever the next event is unavailable.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.JoinMatch(NetPlayLib.GameRelay.RelayOptions,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.JoinMatchAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.JoinMatchAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Joins a room that Matchmaking allocated.
+            </summary>
+            <param name="options">Connection settings.</param>
+            <param name="joinToken"><c>MatchFound.JoinToken</c>.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <returns>The joined seat. Dispose it when done.</returns>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server refused the join, for example <c>INVALID_TOKEN</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.ArgumentException">The token or code is empty, or the endpoint scheme is not supported.</exception>
+            <exception cref="T:System.ArgumentNullException"><paramref name="options"/> or the token or code is null.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">A limit in the options is invalid.</exception>
+            <exception cref="T:System.TimeoutException">Connecting or joining took longer than <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:System.IO.IOException">The connection failed or was closed.</exception>
+            <exception cref="T:System.Net.Sockets.SocketException">The server could not be reached over TCP or KCP.</exception>
+            <exception cref="T:System.Net.WebSockets.WebSocketException">The server could not be reached over WebSocket.</exception>
+            <exception cref="T:System.Security.Authentication.AuthenticationException">The TLS handshake failed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server does not speak the expected protocol.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.JoinDirectMaster(NetPlayLib.GameRelay.RelayOptions,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.JoinDirectMasterAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.JoinDirectMasterAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Joins a Direct room as its creator.
+            </summary>
+            <param name="options">Connection settings.</param>
+            <param name="joinToken"><see cref="P:NetPlayLib.GameRelay.Http.DirectRoom.JoinToken"/>.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <returns>The joined seat. Dispose it when done.</returns>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server refused the join, for example <c>INVALID_TOKEN</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.ArgumentException">The token or code is empty, or the endpoint scheme is not supported.</exception>
+            <exception cref="T:System.ArgumentNullException"><paramref name="options"/> or the token or code is null.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">A limit in the options is invalid.</exception>
+            <exception cref="T:System.TimeoutException">Connecting or joining took longer than <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:System.IO.IOException">The connection failed or was closed.</exception>
+            <exception cref="T:System.Net.Sockets.SocketException">The server could not be reached over TCP or KCP.</exception>
+            <exception cref="T:System.Net.WebSockets.WebSocketException">The server could not be reached over WebSocket.</exception>
+            <exception cref="T:System.Security.Authentication.AuthenticationException">The TLS handshake failed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server does not speak the expected protocol.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.JoinDirectGuest(NetPlayLib.GameRelay.RelayOptions,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.JoinDirectGuestAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.JoinDirectGuestAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Joins a friend's Direct room.
+            </summary>
+            <param name="options">Connection settings.</param>
+            <param name="inviteCode">The room's invite code.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <returns>The joined seat. Dispose it when done.</returns>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server refused the join, for example <c>INVALID_TOKEN</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.ArgumentException">The token or code is empty, or the endpoint scheme is not supported.</exception>
+            <exception cref="T:System.ArgumentNullException"><paramref name="options"/> or the token or code is null.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">A limit in the options is invalid.</exception>
+            <exception cref="T:System.TimeoutException">Connecting or joining took longer than <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:System.IO.IOException">The connection failed or was closed.</exception>
+            <exception cref="T:System.Net.Sockets.SocketException">The server could not be reached over TCP or KCP.</exception>
+            <exception cref="T:System.Net.WebSockets.WebSocketException">The server could not be reached over WebSocket.</exception>
+            <exception cref="T:System.Security.Authentication.AuthenticationException">The TLS handshake failed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server does not speak the expected protocol.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.Reconnect(NetPlayLib.GameRelay.RelayOptions,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.ReconnectAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.ReconnectAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Takes back a reserved seat with the latest reconnect token, after a drop or, during a match, after <see cref="M:NetPlayLib.GameRelay.RelayClient.Leave"/>. <c>INVALID_TOKEN</c> means the seat is gone, or that the server has not noticed the drop yet, so after a drop retry every few seconds for about a minute.
+            </summary>
+            <param name="options">Connection settings.</param>
+            <param name="reconnectToken"><see cref="P:NetPlayLib.GameRelay.Room.RoomState.ReconnectToken"/> of the old seat.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <returns>The joined seat. Dispose it when done.</returns>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server refused the join, for example <c>INVALID_TOKEN</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.ArgumentException">The token or code is empty, or the endpoint scheme is not supported.</exception>
+            <exception cref="T:System.ArgumentNullException"><paramref name="options"/> or the token or code is null.</exception>
+            <exception cref="T:System.ArgumentOutOfRangeException">A limit in the options is invalid.</exception>
+            <exception cref="T:System.TimeoutException">Connecting or joining took longer than <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:System.IO.IOException">The connection failed or was closed.</exception>
+            <exception cref="T:System.Net.Sockets.SocketException">The server could not be reached over TCP or KCP.</exception>
+            <exception cref="T:System.Net.WebSockets.WebSocketException">The server could not be reached over WebSocket.</exception>
+            <exception cref="T:System.Security.Authentication.AuthenticationException">The TLS handshake failed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server does not speak the expected protocol.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.Ping">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.PingAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.PingAsync(System.Threading.CancellationToken)">
+            <summary>
+            Measures the round-trip time to the relay. Counts against the rate limit.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.TimeoutException">No pong arrived in time.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.Leave">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.LeaveAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.LeaveAsync(System.Threading.CancellationToken)">
+            <summary>
+            Leaves the room with close code 1000. Before the match starts this frees the seat. During a match the seat is kept until the room closes, so keep <see cref="P:NetPlayLib.GameRelay.Room.RoomState.ReconnectToken"/> to rejoin later. Network failures while closing are ignored.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.Dispose">
+            <summary>
+            Disconnects but keeps the seat reserved for a reconnect, for a grace period before the match and until
+            the room closes during it. Use <see cref="M:NetPlayLib.GameRelay.RelayClient.Leave"/> to give up a seat in the lobby.
+            </summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.DisposeAsync">
+            <summary>
+            Disconnects but keeps the seat reserved for a reconnect, for a grace period before the match and until the room closes during it. Use <see cref="M:NetPlayLib.GameRelay.RelayClient.LeaveAsync(System.Threading.CancellationToken)"/> to give up a seat in the lobby.
+            </summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.StartMatch">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.StartMatchAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.StartMatchAsync(System.Threading.CancellationToken)">
+            <summary>
+            Master of a Direct room: starts the match. Matchmaking rooms start by themselves.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the command, for example <c>NOT_MASTER</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.TimeoutException">No response arrived within <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.UpdateUserData(System.String,Newtonsoft.Json.Linq.JToken)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.UpdateUserDataAsync(System.String,Newtonsoft.Json.Linq.JToken,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.UpdateUserDataAsync(System.String,Newtonsoft.Json.Linq.JToken,System.Threading.CancellationToken)">
+            <summary>
+            Master of a Matchmaking room: replaces one player's whole <c>user_data</c> object.
+            </summary>
+            <param name="playerId">The Matchmaking user ID of the player.</param>
+            <param name="userData">The new data. Must be a JSON object.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.ArgumentException"><paramref name="playerId"/> is empty or <paramref name="userData"/> is not an object. The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the command, for example <c>NOT_MASTER</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.TimeoutException">No response arrived within <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.LockRoom">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.LockRoomAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.LockRoomAsync(System.Threading.CancellationToken)">
+            <summary>
+            Master only: stops new guests from joining.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the command, for example <c>NOT_MASTER</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.TimeoutException">No response arrived within <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.UnlockRoom">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.UnlockRoomAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.UnlockRoomAsync(System.Threading.CancellationToken)">
+            <summary>
+            Master only: allows guests to join again.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the command, for example <c>NOT_MASTER</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.TimeoutException">No response arrived within <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.Kick(System.UInt16,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.KickAsync(System.UInt16,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.KickAsync(System.UInt16,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Master only: removes another player.
+            </summary>
+            <param name="targetPeerId">The player's peer ID.</param>
+            <param name="reason">Text shown to the kicked player.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="targetPeerId"/> is zero.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the command, for example <c>NOT_MASTER</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.TimeoutException">No response arrived within <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.CloseRoom">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.CloseRoomAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.CloseRoomAsync(System.Threading.CancellationToken)">
+            <summary>
+            Master only: ends the room for everyone.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the command, for example <c>NOT_MASTER</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.TimeoutException">No response arrived within <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.RotateInviteCode">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.RotateInviteCodeAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.RotateInviteCodeAsync(System.Threading.CancellationToken)">
+            <summary>
+            Master of a Direct room, before the start: replaces the invite code.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <returns>The new invite code. It is a secret.</returns>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the command, for example <c>NOT_MASTER</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.TimeoutException">No response arrived within <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendToMaster(System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.SendToMasterAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendToMasterAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary>
+            Sends game bytes to the Master. Any peer except the Master may send.
+            </summary>
+            <param name="payload">Your own bytes.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/> before the frame was sent.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendToPeer(System.UInt16,System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.SendToPeerAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendToPeerAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary>
+            Master only: sends game bytes to one player.
+            </summary>
+            <param name="peerId">The player's peer ID.</param>
+            <param name="payload">Your own bytes.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="peerId"/> is zero.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/> before the frame was sent.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.Broadcast(System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.BroadcastAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.BroadcastAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary>
+            Master only: sends game bytes to every other connected player.
+            </summary>
+            <param name="payload">Your own bytes.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/> before the frame was sent.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.Multicast(System.Collections.Generic.IReadOnlyCollection{System.UInt16},System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.MulticastAsync(System.Collections.Generic.IReadOnlyCollection{System.UInt16},System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.MulticastAsync(System.Collections.Generic.IReadOnlyCollection{System.UInt16},System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary>
+            Master only: sends game bytes to a chosen set of players.
+            </summary>
+            <param name="peerIds">Between 1 and 255 non-zero peer IDs.</param>
+            <param name="payload">Your own bytes.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.ArgumentException"><paramref name="peerIds"/> is empty, too long or contains zero. The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/> before the frame was sent.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendPrivate(System.UInt16,System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.SendPrivateAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendPrivateAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary>
+            Sends game bytes to one other player without going through the Master.
+            </summary>
+            <param name="peerId">The player's peer ID.</param>
+            <param name="payload">Your own bytes.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="peerId"/> is zero.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/> before the frame was sent.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendChat(System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.SendChatAsync(System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendChatAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Sends text to the other players.
+            </summary>
+            <param name="message">The text.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.ArgumentNullException"><paramref name="message"/> is null.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the command, for example <c>NOT_MASTER</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.TimeoutException">No response arrived within <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendPrivateChat(System.UInt16,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.SendPrivateChatAsync(System.UInt16,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.SendPrivateChatAsync(System.UInt16,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Sends text to one player.
+            </summary>
+            <param name="targetPeerId">The player's peer ID.</param>
+            <param name="message">The text.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.ArgumentOutOfRangeException"><paramref name="targetPeerId"/> is zero.</exception>
+            <exception cref="T:System.ArgumentNullException"><paramref name="message"/> is null.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayException">The server rejected the command, for example <c>NOT_MASTER</c>. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.</exception>
+            <exception cref="T:System.TimeoutException">No response arrived within <see cref="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout"/>.</exception>
+            <exception cref="T:NetPlayLib.GameRelay.RelayClosedException">The connection dropped.</exception>
+            <exception cref="T:System.IO.IOException">The connection is already closed.</exception>
+            <exception cref="T:System.IO.InvalidDataException">The server sent an invalid message.</exception>
+            <exception cref="T:System.ArgumentException">The frame exceeds <see cref="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes"/>.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>.</exception>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryStartMatch">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryStartMatchAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryStartMatchAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.StartMatchAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryUpdateUserData(System.String,Newtonsoft.Json.Linq.JToken)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryUpdateUserDataAsync(System.String,Newtonsoft.Json.Linq.JToken,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryUpdateUserDataAsync(System.String,Newtonsoft.Json.Linq.JToken,System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.UpdateUserDataAsync(System.String,Newtonsoft.Json.Linq.JToken,System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryLockRoom">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryLockRoomAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryLockRoomAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.LockRoomAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryUnlockRoom">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryUnlockRoomAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryUnlockRoomAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.UnlockRoomAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryKick(System.UInt16,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryKickAsync(System.UInt16,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryKickAsync(System.UInt16,System.String,System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.KickAsync(System.UInt16,System.String,System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryCloseRoom">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryCloseRoomAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryCloseRoomAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.CloseRoomAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryRotateInviteCode">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryRotateInviteCodeAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryRotateInviteCodeAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.RotateInviteCodeAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendToMaster(System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TrySendToMasterAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendToMasterAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.SendToMasterAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendToPeer(System.UInt16,System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TrySendToPeerAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendToPeerAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.SendToPeerAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryBroadcast(System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryBroadcastAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryBroadcastAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.BroadcastAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryMulticast(System.Collections.Generic.IReadOnlyCollection{System.UInt16},System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryMulticastAsync(System.Collections.Generic.IReadOnlyCollection{System.UInt16},System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryMulticastAsync(System.Collections.Generic.IReadOnlyCollection{System.UInt16},System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.MulticastAsync(System.Collections.Generic.IReadOnlyCollection{System.UInt16},System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendPrivate(System.UInt16,System.ReadOnlyMemory{System.Byte})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TrySendPrivateAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendPrivateAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.SendPrivateAsync(System.UInt16,System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendChat(System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TrySendChatAsync(System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendChatAsync(System.String,System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.SendChatAsync(System.String,System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendPrivateChat(System.UInt16,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TrySendPrivateChatAsync(System.UInt16,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TrySendPrivateChatAsync(System.UInt16,System.String,System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.SendPrivateChatAsync(System.UInt16,System.String,System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryJoinMatch(NetPlayLib.GameRelay.RelayOptions,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryJoinMatchAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryJoinMatchAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.JoinMatchAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryJoinDirectMaster(NetPlayLib.GameRelay.RelayOptions,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryJoinDirectMasterAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryJoinDirectMasterAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.JoinDirectMasterAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryJoinDirectGuest(NetPlayLib.GameRelay.RelayOptions,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryJoinDirectGuestAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryJoinDirectGuestAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.JoinDirectGuestAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryReconnect(NetPlayLib.GameRelay.RelayOptions,System.String)">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryReconnectAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryReconnectAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.ReconnectAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryPing">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryPingAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryPingAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.PingAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryLeave">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryLeaveAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryLeaveAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.GameRelay.RelayClient.LeaveAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryReadEvents(System.Action{NetPlayLib.GameRelay.Events.RelayEvent})">
+            <inheritdoc cref="M:NetPlayLib.GameRelay.RelayClient.TryReadEventsAsync(System.Func{NetPlayLib.GameRelay.Events.RelayEvent,System.Threading.Tasks.Task},System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the events end.</remarks>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayClient.TryReadEventsAsync(System.Func{NetPlayLib.GameRelay.Events.RelayEvent,System.Threading.Tasks.Task},System.Threading.CancellationToken)">
+            <summary>
+            Passes every event to <paramref name="handler"/> until the connection ends, and reports how it ended
+            instead of throwing. An exception from the handler also ends the reading and is reported.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.RelayClosedException">
+            <summary>The connection ended without the app asking for it.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayClosedException.CloseCode">
+            <summary>The close code, or <c>null</c> for a network failure.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayClosedException.CanReconnect">
+            <summary>Whether the seat may still be reserved, so that reconnecting is worth trying.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.RelayException">
+            <summary>
+            The server rejected a command or an HTTP request. Match on <see cref="P:NetPlayLib.GameRelay.RelayException.ErrorCode"/>.
+            </summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayException.Action">
+            <summary>The command name, or <c>null</c> for an HTTP request.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayException.ErrorCode">
+            <summary>
+            The server's <c>error_code</c>.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.RelayOptions">
+            <summary>
+            Settings of a relay connection. Invalid values are reported when joining.
+            </summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayOptions.Endpoint">
+            <summary>
+            Selects the transport by scheme: <c>ws://host:7780/ws</c> or <c>wss</c>, <c>tcp://host:7777</c>
+            or <c>tcps</c> (behind a TLS proxy), and <c>kcp://host:7779</c>. TCP and KCP are not encrypted.
+            </summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayOptions.RequestTimeout">
+            <summary>Limit for connecting and for each command.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayOptions.KeepAliveInterval">
+            <summary>
+            How often the connection is kept alive.
+            </summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayOptions.KeepAliveTimeout">
+            <summary>
+            The connection is dropped when a keepalive stays unanswered this long. TCP and KCP drop it when nothing
+            arrives for <see cref="P:NetPlayLib.GameRelay.RelayOptions.KeepAliveInterval"/> plus this time, which must exceed the server's 15 seconds.
+            </summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayOptions.MaxPacketSizeBytes">
+            <summary>Use <c>max_packet_size_bytes</c> from <c>GET /api/protocols</c>.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayOptions.EventCapacity">
+            <summary>Events waiting to be read. The connection is closed when the reader falls further behind.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.RelayOptions.#ctor(System.Uri)">
+            <summary>
+            Creates options for a relay.
+            </summary>
+            <param name="endpoint">The server URL. See <see cref="P:NetPlayLib.GameRelay.RelayOptions.Endpoint"/>.</param>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.RelayResult">
+            <summary>The outcome of a <c>Try</c> method.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayResult.Success">
+            <summary>
+            Whether the operation succeeded.
+            </summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayResult.ErrorCode">
+            <summary>The server's <c>error_code</c>, or <c>null</c> when the failure did not come with one.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayResult.ErrorMessage">
+            <summary>
+            The message of <see cref="P:NetPlayLib.GameRelay.RelayResult.Exception"/>, or null on success.
+            </summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayResult.Exception">
+            <summary>What the throwing method would have thrown, or <c>null</c> on success.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.RelayResult`1">
+            <summary>The outcome of a <c>Try</c> method that returns a value.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.RelayResult`1.Value">
+            <summary>The returned value. Only meaningful when <see cref="P:NetPlayLib.GameRelay.RelayResult.Success"/> is true.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Room.RoomType">
+            <summary>
+            Values of <see cref="P:NetPlayLib.GameRelay.Room.RoomState.RoomType"/>.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Room.RoomType.Direct">
+            <summary>
+            A room created over HTTP and joined with an invite code.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Room.RoomType.Matchmaking">
+            <summary>
+            A room allocated by Matchmaking.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Room.RoomStage">
+            <summary>
+            Values of <see cref="P:NetPlayLib.GameRelay.Room.RoomState.Stage"/>.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Room.RoomStage.WaitingForPlayers">
+            <summary>
+            The match has not started.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Room.RoomStage.InMatch">
+            <summary>
+            The match is running.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Room.RoomPlayer">
+            <summary>
+            A player in the room.
+            </summary>
+            <param name="PeerId">The connection's ID in this room.</param>
+            <param name="PlayerId">The Matchmaking user ID, or null in a Direct room.</param>
+            <param name="Team">The team, or null in a Direct room.</param>
+            <param name="Connected">Whether the player is connected now.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Room.RoomPlayer.#ctor(System.UInt16,System.String,System.Nullable{System.Int32},System.Boolean)">
+            <summary>
+            A player in the room.
+            </summary>
+            <param name="PeerId">The connection's ID in this room.</param>
+            <param name="PlayerId">The Matchmaking user ID, or null in a Direct room.</param>
+            <param name="Team">The team, or null in a Direct room.</param>
+            <param name="Connected">Whether the player is connected now.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomPlayer.PeerId">
+            <summary>The connection's ID in this room.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomPlayer.PlayerId">
+            <summary>The Matchmaking user ID, or null in a Direct room.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomPlayer.Team">
+            <summary>The team, or null in a Direct room.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomPlayer.Connected">
+            <summary>Whether the player is connected now.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Room.RoomState">
+            <summary>
+            An immutable view of the room. The client replaces it as events arrive.
+            </summary>
+            <param name="RoomId">The room.</param>
+            <param name="RoomType">See <see cref="T:NetPlayLib.GameRelay.Room.RoomType"/>.</param>
+            <param name="Stage">See <see cref="T:NetPlayLib.GameRelay.Room.RoomStage"/>.</param>
+            <param name="PeerId">Your ID in this room.</param>
+            <param name="MasterPeerId">The Master, or null while there is none.</param>
+            <param name="Players">The players.</param>
+            <param name="Locked">Whether new guests are refused.</param>
+            <param name="StartDeadlineAt">Deadline for the match to start, if any.</param>
+            <param name="StartedAt">When the match started, or null.</param>
+            <param name="InviteCode">The invite code, when you may see it. It is a secret.</param>
+            <param name="ReconnectToken">Secret for <see cref="M:NetPlayLib.GameRelay.RelayClient.ReconnectAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>.</param>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Room.RoomState.#ctor(System.String,System.String,System.String,System.UInt16,System.Nullable{System.UInt16},System.Collections.Generic.IReadOnlyList{NetPlayLib.GameRelay.Room.RoomPlayer},System.Boolean,System.Nullable{System.DateTimeOffset},System.Nullable{System.DateTimeOffset},System.String,System.String)">
+            <summary>
+            An immutable view of the room. The client replaces it as events arrive.
+            </summary>
+            <param name="RoomId">The room.</param>
+            <param name="RoomType">See <see cref="T:NetPlayLib.GameRelay.Room.RoomType"/>.</param>
+            <param name="Stage">See <see cref="T:NetPlayLib.GameRelay.Room.RoomStage"/>.</param>
+            <param name="PeerId">Your ID in this room.</param>
+            <param name="MasterPeerId">The Master, or null while there is none.</param>
+            <param name="Players">The players.</param>
+            <param name="Locked">Whether new guests are refused.</param>
+            <param name="StartDeadlineAt">Deadline for the match to start, if any.</param>
+            <param name="StartedAt">When the match started, or null.</param>
+            <param name="InviteCode">The invite code, when you may see it. It is a secret.</param>
+            <param name="ReconnectToken">Secret for <see cref="M:NetPlayLib.GameRelay.RelayClient.ReconnectAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>.</param>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.RoomId">
+            <summary>The room.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.RoomType">
+            <summary>See <see cref="T:NetPlayLib.GameRelay.Room.RoomType"/>.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.Stage">
+            <summary>See <see cref="T:NetPlayLib.GameRelay.Room.RoomStage"/>.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.PeerId">
+            <summary>Your ID in this room.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.MasterPeerId">
+            <summary>The Master, or null while there is none.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.Players">
+            <summary>The players.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.Locked">
+            <summary>Whether new guests are refused.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.StartDeadlineAt">
+            <summary>Deadline for the match to start, if any.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.StartedAt">
+            <summary>When the match started, or null.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.InviteCode">
+            <summary>The invite code, when you may see it. It is a secret.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.ReconnectToken">
+            <summary>Secret for <see cref="M:NetPlayLib.GameRelay.RelayClient.ReconnectAsync(NetPlayLib.GameRelay.RelayOptions,System.String,System.Threading.CancellationToken)"/>.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.UserData">
+            <summary>Matchmaking <c>user_data</c> by player ID. Filled by <c>USER_DATA</c> events.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Room.RoomState.IsMaster">
+            <summary>
+            Whether you are the Master. Check it before calling Master-only methods.
+            </summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Room.RoomState.ToString">
+            <summary>
+            Returns the type name only, so that no secret reaches a log.
+            </summary>
+            <summary>
+            Returns the type name only, so that no secret reaches a log.
+            </summary>
+            <summary>
+            Returns the type name only, so that no secret reaches a log.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Transport.Kcp">
+            <summary>
+            The KCP protocol in message mode, after ikcp.c by skywind3000 (MIT license), with the relay's settings:
+            MTU 1400, windows 128, nodelay, 10 ms interval, fast resend 2, no congestion control.
+            Not thread-safe.
+            </summary>
+        </member>
+        <member name="F:NetPlayLib.GameRelay.Transport.Kcp.MaxMessageSize">
+            <summary>The largest message: all its fragments must fit the receive window.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Transport.Kcp.IsDead">
+            <summary>Set when a segment has been sent too many times without an acknowledgement.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Transport.Kcp.Pending">
+            <summary>Segments not yet acknowledged.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Transport.Kcp.Receive">
+            <summary>The next whole message, or <c>null</c> when none is complete.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Transport.Kcp.Input(System.ReadOnlySpan{System.Byte},System.UInt32)">
+            <summary>Takes one datagram from the server. Anything malformed is ignored, like a lost datagram.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Transport.Kcp.Flush(System.UInt32)">
+            <summary>Sends acknowledgements, new data and retransmissions.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Transport.KcpTransport">
+            <summary>
+            KCP over UDP: a 1-byte message is a keepalive, 2 bytes are a close code, longer is a relay frame.
+            Traffic is not encrypted.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Transport.RelayTransport">
+            <summary>Carries whole relay frames. The connection serializes calls to <see cref="M:NetPlayLib.GameRelay.Transport.RelayTransport.SendAsync(System.Byte[],System.Threading.CancellationToken)"/>.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Transport.RelayTransport.WaitsForPeerClose">
+            <summary>Whether a close is only complete once the receive side ends.</summary>
+        </member>
+        <member name="P:NetPlayLib.GameRelay.Transport.RelayTransport.NeedsPingKeepAlive">
+            <summary>Whether the connection has to send its own pings to notice a dead server.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Transport.RelayTransport.SendAsync(System.Byte[],System.Threading.CancellationToken)">
+            <summary>Canceling a send can leave the transport unusable.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Transport.RelayTransport.ReceiveAsync(System.Threading.CancellationToken)">
+            <summary>The next frame or close. The frame is only valid until the next call.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Transport.RelayTransport.CloseAsync(System.UInt16,System.Threading.CancellationToken)">
+            <summary>Tells the server that the client is closing with <paramref name="code"/>.</summary>
+        </member>
+        <member name="M:NetPlayLib.GameRelay.Transport.RelayTransport.Abort">
+            <summary>Drops the connection at once. Safe to call while other operations run.</summary>
+        </member>
+        <member name="T:NetPlayLib.GameRelay.Transport.TcpTransport">
+            <summary>
+            Length-prefixed messages: length 0 is a keepalive, 2 is a close code, longer is a relay frame.
+            The <c>tcps</c> scheme adds TLS, for a relay behind a TLS proxy.
+            </summary>
+        </member>
+        <member name="T:NetPlayLib.Utils.StrictJson">
+            <summary>
+            snake_case JSON that rejects server payloads which do not match the types they are read into: a field declared
+            non-nullable must be present and not null, and values are not converted between JSON types.
+            </summary>
+        </member>
+        <member name="M:NetPlayLib.Utils.StrictJson.Parse(System.ReadOnlyMemory{System.Byte})">
+            <summary>Reads one JSON value. Strings that look like dates stay strings.</summary>
+        </member>
+        <member name="M:NetPlayLib.Utils.StrictJson.Deserialize``1(Newtonsoft.Json.Linq.JToken,System.Boolean)">
+            <summary>The value as <typeparamref name="T"/>, or null for a JSON <c>null</c>.</summary>
+            <param name="value">The parsed JSON.</param>
+            <param name="numbersFromStrings">Accept a number sent as a string, as the Account Service client does.</param>
+        </member>
+        <member name="T:NetPlayLib.Utils.StrictJson.ScalarConverter">
+            <summary>Newtonsoft converts <c>"1"</c> to a number and the reverse; the wire types must match.</summary>
+        </member>
+        <member name="M:NetPlayLib.Utils.Polyfills.ReadFullAsync(System.IO.Stream,System.Byte[],System.Threading.CancellationToken)">
+            <summary>Fills the buffer. The result is smaller than the buffer only when the stream ended.</summary>
+        </member>
+        <member name="M:NetPlayLib.Utils.Polyfills.ElapsedSince(System.Int64)">
+            <summary>The time since a <see cref="M:System.Diagnostics.Stopwatch.GetTimestamp"/> value.</summary>
+        </member>
+    </members>
+</doc>

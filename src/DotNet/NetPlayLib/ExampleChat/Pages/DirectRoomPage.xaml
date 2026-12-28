@@ -1,0 +1,45 @@
+<UserControl x:Class="ExampleChat.Pages.DirectRoomPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="600">
+            <TextBlock Style="{StaticResource Title}" Text="Direct room" />
+            <TextBlock Style="{StaticResource Hint}" Text="Vào thẳng Game Relay Server, không qua matchmaking." />
+            <WrapPanel x:Name="NamePanel">
+                <TextBlock Style="{StaticResource Caption}" Text="Tên của bạn" />
+                <TextBox x:Name="NameBox" MinWidth="200" MaxLength="40" TextChanged="NameChanged" />
+            </WrapPanel>
+            <WrapPanel>
+                <TextBlock Style="{StaticResource Caption}" Text="Transport" />
+                <ComboBox x:Name="TransportBox" SelectedIndex="0">
+                    <ComboBoxItem Content="ws" />
+                    <ComboBoxItem Content="tcp" />
+                    <ComboBoxItem Content="kcp" />
+                </ComboBox>
+            </WrapPanel>
+            <GroupBox Header="Tạo phòng">
+                <WrapPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="Số người tối đa (tuỳ chọn)" />
+                    <TextBox x:Name="MaxPlayersBox" MinWidth="50" />
+                    <Button Style="{StaticResource Primary}" Content="Tạo phòng" Click="CreateRoom" />
+                </WrapPanel>
+            </GroupBox>
+            <GroupBox Header="Vào phòng">
+                <WrapPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="Mã mời" />
+                    <TextBox x:Name="JoinCodeBox" MinWidth="160" />
+                    <Button Style="{StaticResource Primary}" Content="Vào phòng" Click="JoinRoom" />
+                </WrapPanel>
+            </GroupBox>
+            <Expander Header="Kiểm tra relay">
+                <StackPanel>
+                    <WrapPanel>
+                        <Button Content="Healthz" Click="CheckHealth" />
+                        <Button Content="Protocols" Click="ShowProtocols" />
+                    </WrapPanel>
+                    <TextBlock x:Name="ResultText" Style="{StaticResource Hint}" />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

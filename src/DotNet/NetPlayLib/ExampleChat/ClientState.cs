@@ -1,3 +1,4 @@
+using System.IO;
 using NetPlayLib.AccountService;
 
 namespace ExampleChat;
@@ -39,6 +40,8 @@ public sealed partial class ClientState
         roomView.Changed += Notify;
         roomView.Ended += async () => await RunAsync(ReturnAfterRoomAsync);
         SelectFreeProfile();
+        roomView.UseSeat(store!.LoadSeat());
+        roomView.SeatChanged += SaveSeat;
     }
 
     #endregion
@@ -99,6 +102,21 @@ public sealed partial class ClientState
                      ?? throw new InvalidOperationException("Profile đang được cửa sổ khác dùng.");
         store?.Dispose();
         store = opened;
+        RoomView.UseSeat(opened.LoadSeat());
+    }
+
+    private void SaveSeat()
+    {
+        try
+        {
+            store?.SaveSeat(RoomView.Rejoinable);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            Log($"Không lưu được chỗ để vào lại trận. {Ui.Describe(error)}");
+        }
+
+        Notify();
     }
 
     public void Close()

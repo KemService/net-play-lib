@@ -14,6 +14,11 @@
                        TextTrimming="CharacterEllipsis" />
         </DockPanel>
         <Separator DockPanel.Dock="Top" />
+        <WrapPanel x:Name="RejoinPanel" DockPanel.Dock="Top">
+            <TextBlock Style="{StaticResource Caption}" Text="Bạn còn một trận đang diễn ra." />
+            <Button Style="{StaticResource Primary}" Content="Vào lại trận" Click="Rejoin" />
+            <Button Content="Bỏ" Click="ForgetSeat" />
+        </WrapPanel>
 
         <Expander x:Name="LogExpander" DockPanel.Dock="Bottom">
             <Expander.Header>

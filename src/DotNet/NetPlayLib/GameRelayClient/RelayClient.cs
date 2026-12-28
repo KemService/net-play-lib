@@ -100,8 +100,9 @@ public sealed partial class RelayClient : IDisposable, IAsyncDisposable
         Task.Run(() => ReconnectAsync(options, reconnectToken)).GetAwaiter().GetResult();
 
     /// <summary>
-    /// Takes back a reserved seat with the latest reconnect token. <c>INVALID_TOKEN</c> can mean the server
-    /// has not noticed the drop yet, so retry every few seconds for about a minute.
+    /// Takes back a reserved seat with the latest reconnect token, after a drop or, during a match, after
+    /// <see cref="Leave"/>. <c>INVALID_TOKEN</c> means the seat is gone, or that the server has not noticed
+    /// the drop yet, so after a drop retry every few seconds for about a minute.
     /// </summary>
     public static Task<RelayClient> ReconnectAsync(RelayOptions options, string reconnectToken,
         CancellationToken cancellationToken = default)
@@ -148,11 +149,17 @@ public sealed partial class RelayClient : IDisposable, IAsyncDisposable
     public void Leave() =>
         Task.Run(() => LeaveAsync()).GetAwaiter().GetResult();
 
-    /// <summary>Leaves the room for good and frees the seat.</summary>
+    /// <summary>
+    /// Leaves the room with close code 1000. Before the match starts this frees the seat. During a match the
+    /// seat is kept until the room closes, so keep <see cref="RoomState.ReconnectToken"/> to rejoin later.
+    /// </summary>
     public Task LeaveAsync(CancellationToken cancellationToken = default) =>
         connection.CloseAsync(RelayCloseCode.Normal, cancellationToken);
 
-    /// <summary>Disconnects but keeps the seat reserved for a reconnect. Use <see cref="Leave"/> to leave.</summary>
+    /// <summary>
+    /// Disconnects but keeps the seat reserved for a reconnect, for a grace period before the match and until
+    /// the room closes during it. Use <see cref="Leave"/> to give up a seat in the lobby.
+    /// </summary>
     public void Dispose() =>
         Task.Run(async () => await DisposeAsync()).GetAwaiter().GetResult();
 

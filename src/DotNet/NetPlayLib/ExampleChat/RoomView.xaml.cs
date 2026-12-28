@@ -22,10 +22,16 @@ public partial class RoomView : UserControl
     /// <summary>Whether this view holds a seat, connected or waiting to reconnect.</summary>
     public bool IsOpen => client is not null || reconnectToken is not null;
 
+    /// <summary>The seat in a running match, which stays usable after leaving until the room closes.</summary>
+    public RejoinSeat? Rejoinable { get; private set; }
+
     public event Action? Changed;
 
-    /// <summary>The player left, or the server ended the seat for good.</summary>
+    /// <summary>The player left, or the server ended the seat, and there is no way back.</summary>
     public event Action? Ended;
+
+    /// <summary><see cref="Rejoinable"/> changed and should be saved.</summary>
+    public event Action? SeatChanged;
 
     #endregion
 
@@ -74,7 +80,10 @@ public partial class RoomView : UserControl
         Log("Đã rời phòng.");
     }
 
-    /// <summary>For a closing window: blocks so that the seat is freed before the process can exit.</summary>
+    /// <summary>
+    /// For a closing window: blocks so that the server hears it before the process exits. A lobby seat is
+    /// freed; a seat in a running match is kept.
+    /// </summary>
     public void Close()
     {
         var leaving = client;
@@ -93,6 +102,40 @@ public partial class RoomView : UserControl
     public void Log(string text) => Ui.Log(LogList, text);
 
     private Task RunAsync(Func<Task> action) => Ui.RunAsync(LogList, action);
+
+    #endregion
+
+    #region Rejoining
+
+    /// <summary>Restores a seat saved by an earlier run.</summary>
+    public void UseSeat(RejoinSeat? seat) => Rejoinable = seat;
+
+    public void ForgetSeat() => SetSeat(null);
+
+    public async Task RejoinAsync()
+    {
+        var seat = Rejoinable ?? throw new InvalidOperationException("Không có trận nào để vào lại.");
+        var joinedWith = new RelayOptions(seat.Endpoint) { MaxPacketSizeBytes = seat.MaxPacketSizeBytes };
+        try
+        {
+            await AttachAsync(await RelayClient.ReconnectAsync(joinedWith, seat.ReconnectToken), joinedWith);
+        }
+        catch (RelayException error) when (error.ErrorCode == "INVALID_TOKEN")
+        {
+            throw new InvalidOperationException(
+                "Trận đã kết thúc, hoặc server chưa nhận ra kết nối cũ đã mất. Thử lại sau vài giây, hoặc bấm Bỏ.");
+        }
+    }
+
+    private void SetSeat(RejoinSeat? seat)
+    {
+        if (Rejoinable == seat)
+            return;
+        Rejoinable = seat;
+        SeatChanged?.Invoke();
+    }
+
+    private bool IsRejoinable(string? token) => token is not null && Rejoinable?.ReconnectToken == token;
 
     #endregion
 
@@ -118,6 +161,10 @@ public partial class RoomView : UserControl
                 reconnectToken = source.State.ReconnectToken;
                 Log("Có thể bấm Reconnect để lấy lại chỗ.");
             }
+            else if (IsRejoinable(source.State.ReconnectToken))
+            {
+                SetSeat(null);
+            }
         }
         catch (Exception error)
         {
@@ -129,7 +176,7 @@ public partial class RoomView : UserControl
         {
             client = null;
             Refresh();
-            if (reconnectToken is null)
+            if (reconnectToken is null && !IsRejoinable(source.State.ReconnectToken))
                 Ended?.Invoke();
             await source.DisposeAsync();
         }
@@ -157,6 +204,8 @@ public partial class RoomView : UserControl
 
     private void Refresh()
     {
+        if (client?.State is { Stage: RoomStage.InMatch } state && options is not null)
+            SetSeat(new RejoinSeat(options.Endpoint, options.MaxPacketSizeBytes, state.ReconnectToken));
         ShowRoom();
         Changed?.Invoke();
     }
@@ -184,6 +233,7 @@ public partial class RoomView : UserControl
         StatusText.Text = $"Phòng {state.RoomId} ({state.RoomType}, {state.Stage}) · bạn là peer {state.PeerId} · " +
                           $"chủ phòng: {state.MasterPeerId?.ToString() ?? "chưa có"}{(state.Locked ? " · đã khoá" : "")}";
         InviteBox.Text = state.InviteCode ?? "";
+        LeaveButton.Content = state.Stage == RoomStage.InMatch ? "Rời trận" : "Rời phòng";
         Ui.Show(InvitePanel, !string.IsNullOrEmpty(state.InviteCode));
         Ui.Show(MasterPanel, state.IsMaster);
         var startable = state.RoomType == RoomType.Direct && state.Stage == RoomStage.WaitingForPlayers;
@@ -226,8 +276,10 @@ public partial class RoomView : UserControl
 
     private async void Leave(object sender, RoutedEventArgs e) => await RunAsync(async () =>
     {
+        var kept = IsRejoinable(client?.State.ReconnectToken ?? reconnectToken);
         await LeaveAsync();
-        Ended?.Invoke();
+        if (!kept)
+            Ended?.Invoke();
     });
 
     #endregion

@@ -82,6 +82,7 @@ public partial class ClientWindow : Window
         var link = state.Matchmaking is null ? "○ chưa kết nối" : "● đã kết nối";
         HeaderText.Text = $"{player} · {link}";
         Title = $"ExampleChat {state.ProfileName} · {player}";
+        Ui.Show(RejoinPanel, roomView is { Rejoinable: not null, IsOpen: false });
         Ui.Show(AccountButton, state.User is not null);
         Ui.Show(LogoutButton, state.User is not null || state.Matchmaking is not null);
         LogoutButton.Content = state.User is null ? "Ngắt kết nối" : "Đăng xuất";
@@ -99,6 +100,19 @@ public partial class ClientWindow : Window
 
     private async void Logout(object sender, RoutedEventArgs e) =>
         await state.RunAsync(() => state.User is null ? state.DisconnectAsync() : state.LogoutAsync());
+
+    private async void Rejoin(object sender, RoutedEventArgs e)
+    {
+        RejoinPanel.IsEnabled = false;
+        await state.RunAsync(roomView.RejoinAsync);
+        RejoinPanel.IsEnabled = true;
+    }
+
+    private void ForgetSeat(object sender, RoutedEventArgs e)
+    {
+        roomView.ForgetSeat();
+        state.Notify();
+    }
 
     private void Log(string text)
     {

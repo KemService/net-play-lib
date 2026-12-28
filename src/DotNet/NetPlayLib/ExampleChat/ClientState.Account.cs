@@ -72,6 +72,7 @@ public sealed partial class ClientState
         User = null;
         Profile = null;
         Overlay = Overlay.None;
+        RoomView.ForgetSeat();
     }
 
     #endregion

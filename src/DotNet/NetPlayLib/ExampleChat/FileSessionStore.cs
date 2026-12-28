@@ -80,6 +80,38 @@ internal sealed class FileSessionStore : ISessionStore, IDisposable
 
     #endregion
 
+    #region Match seat
+
+    // Kept apart from the session, encrypted the same way: the token alone takes back the seat.
+    private string SeatPath => Path.ChangeExtension(path, ".seat");
+
+    public RejoinSeat? LoadSeat()
+    {
+        try
+        {
+            return File.Exists(SeatPath)
+                ? JsonSerializer.Deserialize<RejoinSeat>(ProtectedData.Unprotect(File.ReadAllBytes(SeatPath), null,
+                    DataProtectionScope.CurrentUser))
+                : null;
+        }
+        catch (Exception error) when (error is IOException or JsonException or CryptographicException
+                                          or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    public void SaveSeat(RejoinSeat? seat)
+    {
+        if (seat is null)
+            File.Delete(SeatPath);
+        else
+            File.WriteAllBytes(SeatPath, ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(seat), null,
+                DataProtectionScope.CurrentUser));
+    }
+
+    #endregion
+
     #region Disposal
 
     public void Dispose() => profileLock.Dispose();

@@ -75,7 +75,10 @@ internal sealed partial class RelayConnection : IAsyncDisposable
         await CommandAsync(opcode, credentials, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Closes with the given code. 1000 frees the seat; any other code keeps it reserved.</summary>
+    /// <summary>
+    /// Closes with the given code. In the lobby 1000 frees the seat; during a match, and with any other code,
+    /// the seat is kept.
+    /// </summary>
     internal async Task CloseAsync(ushort code, CancellationToken cancellationToken)
     {
         if (Volatile.Read(ref stopped) != 0)

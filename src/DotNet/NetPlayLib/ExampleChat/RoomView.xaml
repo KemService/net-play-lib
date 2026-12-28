@@ -4,7 +4,7 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Rời phòng" Click="Leave" />
+                <Button x:Name="LeaveButton" DockPanel.Dock="Right" Content="Rời phòng" Click="Leave" />
                 <Button x:Name="ReconnectButton" DockPanel.Dock="Right" Content="Reconnect" Click="Reconnect" />
                 <TextBlock Style="{StaticResource Title}" Text="Trong trận" />
             </DockPanel>

@@ -5,6 +5,8 @@ namespace NetPlayLib.GameMatchMaking.Connection;
 
 internal sealed partial class MatchmakingConnection
 {
+    private const int MaxUnansweredPings = 3;
+
     private async Task HeartbeatAsync()
     {
         using var timer = new PeriodicTimer(options.HeartbeatInterval);
@@ -13,6 +15,10 @@ internal sealed partial class MatchmakingConnection
         {
             while (await timer.WaitForNextTickAsync(lifetime.Token).ConfigureAwait(false))
             {
+                // Counting pings instead of elapsed time avoids a false drop after the process was suspended.
+                if (Interlocked.Increment(ref unansweredPings) > MaxUnansweredPings)
+                    throw new TimeoutException("The matchmaking server stopped responding.");
+
                 BinaryPrimitives.WriteInt64BigEndian(payload, Environment.TickCount64);
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                 timeout.CancelAfter(options.RequestTimeout);

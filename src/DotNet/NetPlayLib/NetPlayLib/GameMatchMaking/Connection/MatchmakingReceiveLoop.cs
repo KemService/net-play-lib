@@ -15,6 +15,8 @@ internal sealed partial class MatchmakingConnection
             while (true)
             {
                 var part = await socket.ReceiveAsync(buffer.AsMemory(), lifetime.Token).ConfigureAwait(false);
+                // Anything from the server, not only PONG, shows that the connection is alive.
+                Interlocked.Exchange(ref unansweredPings, 0);
                 if (part.MessageType == WebSocketMessageType.Close)
                     throw new IOException($"Matchmaking closed the connection ({socket.CloseStatus}).");
                 if (part.MessageType != WebSocketMessageType.Binary
@@ -57,7 +59,11 @@ internal sealed partial class MatchmakingConnection
             return;
         }
 
-        var message = MatchmakingEventRouter.Read(opcode, json.RootElement.GetProperty("data"));
+        Publish(MatchmakingEventRouter.Read(opcode, json.RootElement.GetProperty("data")));
+    }
+
+    private void Publish(MatchmakingEvent message)
+    {
         if (!events.Writer.TryWrite(message) && Volatile.Read(ref stopped) == 0)
             throw new IOException("The matchmaking event reader is not keeping up.");
     }
@@ -65,7 +71,14 @@ internal sealed partial class MatchmakingConnection
     private void HandleResponse(MatchmakingResponse response)
     {
         if (response.RequestId is not { } requestId)
-            throw new MatchmakingException(response.Action, response.ErrorCode, response.ErrorMessage);
+        {
+            if (response.Success)
+                throw new InvalidDataException("A matchmaking response has no request ID.");
+
+            Publish(new MatchmakingProtocolError(response.Action, response.ErrorCode, response.ErrorMessage));
+            return;
+        }
+
         if (!requests.TryGetValue(requestId, out var pending))
             return;
 

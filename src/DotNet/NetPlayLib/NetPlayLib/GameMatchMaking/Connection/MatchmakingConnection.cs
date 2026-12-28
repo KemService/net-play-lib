@@ -21,6 +21,7 @@ internal sealed partial class MatchmakingConnection : IAsyncDisposable
     private Task heartbeat = Task.CompletedTask;
     private long nextRequestId;
     private int stopped;
+    private int unansweredPings;
 
     internal MatchmakingConnection(MatchmakingOptions options)
     {

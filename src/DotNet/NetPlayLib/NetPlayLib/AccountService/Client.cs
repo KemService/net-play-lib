@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using NetPlayLib.AccountService.Session;
+using NetPlayLib.Utils;
 using AccountSession = NetPlayLib.AccountService.Session.Session;
 
 namespace NetPlayLib.AccountService;
@@ -9,10 +10,10 @@ namespace NetPlayLib.AccountService;
 public sealed class Client
 {
     private static readonly HttpClient DefaultHttpClient = new(new HttpClientHandler { AllowAutoRedirect = false });
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    private static readonly JsonSerializerOptions JsonOptions = StrictJson.Apply(new(JsonSerializerDefaults.Web)
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
-    };
+    });
 
     private readonly HttpClient httpClient;
     private readonly ISessionStore? sessionStore;

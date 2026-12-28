@@ -46,8 +46,19 @@ public sealed class User
     {
         ArgumentNullException.ThrowIfNull(options);
         var data = await session.EnsureAccessTokenAsync(cancellationToken).ConfigureAwait(false);
-        var accessToken = data.AccessToken ?? throw new InvalidOperationException("An account access token is required.");
-        return await MatchmakingClient.ConnectAsync(options, accessToken, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await ConnectAsync(data).ConfigureAwait(false);
+        }
+        catch (MatchmakingException error) when (error.ErrorCode == "INVALID_TOKEN")
+        {
+            data = await session.EnsureAccessTokenAsync(data.AccessToken, cancellationToken).ConfigureAwait(false);
+            return await ConnectAsync(data).ConfigureAwait(false);
+        }
+
+        Task<MatchmakingClient> ConnectAsync(SessionData credentials) => MatchmakingClient.ConnectAsync(options,
+            credentials.AccessToken ?? throw new InvalidOperationException("An account access token is required."),
+            cancellationToken);
     }
 
     /// <inheritdoc cref="LogoutAsync"/>

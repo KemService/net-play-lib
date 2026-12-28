@@ -47,20 +47,24 @@ internal sealed class Session(Client client, ISessionStore? store, SessionData i
         await changes.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (Status == SessionStatus.SignedIn)
+            cancellationToken.ThrowIfCancellationRequested();
+            try
             {
-                try
+                if (Status == SessionStatus.SignedIn)
                 {
                     await SendLockedAsync(HttpMethod.Post, "api/v1/auth/logout", null, cancellationToken)
                         .ConfigureAwait(false);
                 }
-                catch (ApiException error) when (error.IsInvalidToken)
-                {
-                    // An invalid session already has no usable server-side credentials.
-                }
             }
-
-            await ClearAsync(SessionStatus.SignedOut).ConfigureAwait(false);
+            catch (ApiException error) when (error.IsInvalidToken)
+            {
+                // An invalid session already has no usable server-side credentials.
+            }
+            finally
+            {
+                // Local credentials are removed even when the server cannot be reached.
+                await ClearAsync(SessionStatus.SignedOut).ConfigureAwait(false);
+            }
         }
         finally
         {
@@ -161,7 +165,7 @@ internal sealed class Session(Client client, ISessionStore? store, SessionData i
         await PersistAsync().ConfigureAwait(false);
     }
 
-    private async Task<SessionData> EnsureAccessTokenAsync(string? rejectedToken, CancellationToken cancellationToken)
+    internal async Task<SessionData> EnsureAccessTokenAsync(string? rejectedToken, CancellationToken cancellationToken)
     {
         await changes.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -191,8 +195,15 @@ internal sealed class Session(Client client, ISessionStore? store, SessionData i
         JsonElement response;
         try
         {
-            response = await client.SendAsync(HttpMethod.Post, "api/v1/auth/refresh",
-                new { data.RefreshToken }, null, CancellationToken.None).ConfigureAwait(false);
+            try
+            {
+                response = await RefreshAsync().ConfigureAwait(false);
+            }
+            catch (Exception error) when (error is HttpRequestException or OperationCanceledException)
+            {
+                // A network failure or transport timeout is retried once.
+                response = await RefreshAsync().ConfigureAwait(false);
+            }
         }
         catch (ApiException error) when (error.IsInvalidToken)
         {
@@ -204,6 +215,9 @@ internal sealed class Session(Client client, ISessionStore? store, SessionData i
         Volatile.Write(ref data, tokens.ToSessionData(AccountServiceUrl, data.GuestToken));
         await PersistAsync().ConfigureAwait(false);
         return data;
+
+        Task<JsonElement> RefreshAsync() => client.SendAsync(HttpMethod.Post, "api/v1/auth/refresh",
+            new { data.RefreshToken }, null, CancellationToken.None);
     }
 
     private async Task<JsonElement> SendLockedAsync(HttpMethod method, string path, object? body,

@@ -2,6 +2,8 @@
 
 Client for Account Service, Game Matchmaking Server and Game Relay Server.
 
+**Beta:** the public API may change between beta versions. Do not use it in production yet.
+
 ## Requirements
 
 - Unity 2021.3 or later, **Api Compatibility Level: .NET Standard 2.1**.
@@ -13,8 +15,10 @@ Client for Account Service, Game Matchmaking Server and Game Relay Server.
 Package Manager → **+** → **Add package from git URL**:
 
 ```
-https://github.com/KemService/net-play-lib.git?path=src/Unity/com.kemservice.netplaylib
+https://github.com/KemService/net-play-lib.git?path=src/Unity/com.kemservice.netplaylib#v1.0.0-beta
 ```
+
+`#v1.0.0-beta` pins the version. Without it Unity installs the latest commit of `main`.
 
 or **Add package from disk** and pick this folder's `package.json`. Unity installs Newtonsoft.Json with it.
 

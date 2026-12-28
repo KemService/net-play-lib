@@ -17,12 +17,21 @@ There are two builds of each.
 The class and method names are the same. Only the JSON values differ: `userData`, `GameDataSnapshot.UserData`,
 `UserDataChanged.UserData`, `AccountException.ErrorData` and the `Data` of unknown events.
 
-## .NET 10
-
-From a clone of the repository, add project references:
+The libraries are released as source code; there is no NuGet package. You need the .NET 10 SDK or later. From your
+project's folder, clone the version you want **next to** the project:
 
 ```powershell
-dotnet add MyGame.csproj reference net-play-lib/src/DotNet/NetPlayLib/NetPlayLib/NetPlayLib.csproj net-play-lib/src/DotNet/NetPlayLib/GameRelayClient/GameRelayClient.csproj
+git clone --branch v1.0.0-beta https://github.com/KemService/net-play-lib.git ../net-play-lib
+```
+
+Do not clone it inside the project's folder: the .NET SDK would compile the library's files into your project.
+
+## .NET 10
+
+From your project's folder, add references to the clone:
+
+```powershell
+dotnet add MyGame.csproj reference ../net-play-lib/src/DotNet/NetPlayLib/NetPlayLib/NetPlayLib.csproj ../net-play-lib/src/DotNet/NetPlayLib/GameRelayClient/GameRelayClient.csproj
 ```
 
 ## netstandard2.1

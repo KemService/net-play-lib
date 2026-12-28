@@ -5,8 +5,10 @@
 **Package Manager → + → Add package from git URL**:
 
 ```
-https://github.com/KemService/net-play-lib.git?path=src/Unity/com.kemservice.netplaylib
+https://github.com/KemService/net-play-lib.git?path=src/Unity/com.kemservice.netplaylib#v1.0.0-beta
 ```
+
+`#v1.0.0-beta` pins the version. Without it Unity installs the latest commit of `main`.
 
 Or **Add package from disk** and pick `src/Unity/com.kemservice.netplaylib/package.json` from a clone.
 
@@ -27,6 +29,7 @@ Unity installs `com.unity.nuget.newtonsoft-json` with it.
 | `Runtime/Plugins/GameRelayClientStandard.dll` | Relay |
 | `Runtime/Plugins/System.Threading.Channels.dll` | Dependency |
 | `Runtime/UnitySessionStore.cs` | [Session storage](session-storage.md) |
+| `LICENSE.md`, `Third Party Notices.md` | Licenses |
 | `Editor/LinkXmlProcessor.cs`, `link.xml` | [Stripping rules](il2cpp.md) |
 
 ## Assembly definitions
@@ -46,6 +49,7 @@ using NetPlayLib.GameMatchMaking.Team;   // TeamSnapshot
 using NetPlayLib.GameMatchMaking.Custom; // CustomRoomSnapshot
 using NetPlayLib.GameRelay;              // RelayClient
 using NetPlayLib.GameRelay.Events;       // RelayEvent types
+using NetPlayLib.GameRelay.Http;         // RelayHttpClient
 using NetPlayLib.UnitySupport;           // UnitySessionStore
 ```
 

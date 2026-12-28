@@ -1,0 +1,13 @@
+<Project>
+
+  <PropertyGroup>
+    <Version>1.0.0-beta</Version>
+    <Company>KemService</Company>
+    <Product>Net Play Lib</Product>
+    <!-- Keep the build machine's paths and the Git commit out of the DLLs committed in the Unity package. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+
+</Project>

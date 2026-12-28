@@ -2,6 +2,9 @@
 
 A console program (.NET 10) that creates a guest, finds a solo match and joins the relay.
 
+The servers must be set up first: guest sign-in enabled on Account Service (it is off by default), and a game with the same
+game code on both Account Service and Game Matchmaking Server, with a Solo mode and a verified Game Relay Server.
+
 ```csharp
 using System;
 using System.Threading;
@@ -50,7 +53,7 @@ await foreach (var message in relay.ReadEventsAsync(cancel))
     Console.WriteLine(message.GetType().Name);
 ```
 
-Run it with your own values:
+Run it with your own values, once for each player the mode needs:
 
 ```powershell
 dotnet run -- https://account.example.com wss://match.example.com/ws/matchmaking my-game duel

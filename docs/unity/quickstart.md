@@ -3,6 +3,8 @@
 Add this component to a GameObject and fill in the four fields in the Inspector. It continues the saved account or
 creates a guest, finds a solo match, then joins the relay.
 
+The servers must be set up as described in the [.NET quickstart](../getting-started/quickstart.md).
+
 ```csharp
 using System;
 using System.Threading;

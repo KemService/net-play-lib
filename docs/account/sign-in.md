@@ -25,6 +25,9 @@ var (user, created) = await account.LoginSocialAsync("google", idToken);
 
 ## Guests
 
+Guest sign-in is off by default on the server. Until the operator enables it, creating a guest fails with
+`PROVIDER_DISABLED`.
+
 A guest can return only with its saved guest credential, so give `AccountClient` a session store.
 
 ```csharp

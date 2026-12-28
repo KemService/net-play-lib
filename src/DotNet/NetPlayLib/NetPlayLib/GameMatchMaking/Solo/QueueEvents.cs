@@ -1,6 +1,6 @@
 namespace NetPlayLib.GameMatchMaking.Solo;
 
-public sealed record MatchQueued(string TicketId, string GameId, string Mode, string Region, int MaxWaitSec, long QueuedAt) : MatchmakingEvent;
+public sealed record MatchQueued(string TicketId, string GameCode, string Mode, string Region, int MaxWaitSec, long QueuedAt) : MatchmakingEvent;
 
 public sealed record MatchCanceled(string TicketId, string Reason) : MatchmakingEvent;
 

@@ -64,6 +64,8 @@ internal static class MatchmakingFrameCodec
             TeamSnapshot team => HasNoNull(team.Members),
             CustomRoomSnapshot room => HasNoNull(room.Members),
             CustomRoomList list => HasNoNull(list.Items),
+            MatchmakingGameList games => HasNoNull(games.Items),
+            MatchmakingModeList modes => HasNoNull(modes.Items),
             _ => true
         };
 

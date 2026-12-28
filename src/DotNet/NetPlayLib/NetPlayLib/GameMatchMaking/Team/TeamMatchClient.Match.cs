@@ -8,39 +8,39 @@ public sealed partial class TeamMatchClient
 
     /// <inheritdoc cref="FindAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public void Find(string gameId) =>
-        Task.Run(() => FindAsync(gameId)).GetAwaiter().GetResult();
+    public void Find(string gameCode) =>
+        Task.Run(() => FindAsync(gameCode)).GetAwaiter().GetResult();
 
-    public Task FindAsync(string gameId,
+    public Task FindAsync(string gameCode,
         CancellationToken cancellationToken = default) =>
-        connection.CommandAsync(MatchmakingOpcode.FindTeamMatch, new { gameId }, cancellationToken);
+        connection.CommandAsync(MatchmakingOpcode.FindTeamMatch, new { gameCode }, cancellationToken);
 
     /// <inheritdoc cref="CancelAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public void Cancel(string gameId) =>
-        Task.Run(() => CancelAsync(gameId)).GetAwaiter().GetResult();
+    public void Cancel(string gameCode) =>
+        Task.Run(() => CancelAsync(gameCode)).GetAwaiter().GetResult();
 
-    public Task CancelAsync(string gameId,
+    public Task CancelAsync(string gameCode,
         CancellationToken cancellationToken = default) =>
-        connection.CommandAsync(MatchmakingOpcode.CancelTeamMatch, new { gameId }, cancellationToken);
+        connection.CommandAsync(MatchmakingOpcode.CancelTeamMatch, new { gameCode }, cancellationToken);
 
     /// <inheritdoc cref="SetReadyAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public void SetReady(string gameId, string readyId, bool ready) =>
-        Task.Run(() => SetReadyAsync(gameId, readyId, ready)).GetAwaiter().GetResult();
+    public void SetReady(string gameCode, string readyId, bool ready) =>
+        Task.Run(() => SetReadyAsync(gameCode, readyId, ready)).GetAwaiter().GetResult();
 
-    public Task SetReadyAsync(string gameId, string readyId, bool ready,
+    public Task SetReadyAsync(string gameCode, string readyId, bool ready,
         CancellationToken cancellationToken = default) =>
-        connection.CommandAsync(MatchmakingOpcode.TeamMatchReady, new { gameId, readyId, ready }, cancellationToken);
+        connection.CommandAsync(MatchmakingOpcode.TeamMatchReady, new { gameCode, readyId, ready }, cancellationToken);
 
     /// <inheritdoc cref="ReturnAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public void Return(string gameId) =>
-        Task.Run(() => ReturnAsync(gameId)).GetAwaiter().GetResult();
+    public void Return(string gameCode) =>
+        Task.Run(() => ReturnAsync(gameCode)).GetAwaiter().GetResult();
 
-    public Task ReturnAsync(string gameId,
+    public Task ReturnAsync(string gameCode,
         CancellationToken cancellationToken = default) =>
-        connection.CommandAsync(MatchmakingOpcode.TeamMatchReturn, new { gameId }, cancellationToken);
+        connection.CommandAsync(MatchmakingOpcode.TeamMatchReturn, new { gameCode }, cancellationToken);
 
     #endregion
 }

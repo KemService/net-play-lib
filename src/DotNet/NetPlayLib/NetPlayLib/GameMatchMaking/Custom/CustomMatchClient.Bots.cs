@@ -8,21 +8,21 @@ public sealed partial class CustomMatchClient
 
     /// <inheritdoc cref="AddBotAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public void AddBot(string gameId, string customMatchId, int? team = null) =>
-        Task.Run(() => AddBotAsync(gameId, customMatchId, team)).GetAwaiter().GetResult();
+    public void AddBot(string gameCode, string customMatchId, int? team = null) =>
+        Task.Run(() => AddBotAsync(gameCode, customMatchId, team)).GetAwaiter().GetResult();
 
-    public Task AddBotAsync(string gameId, string customMatchId, int? team = null,
+    public Task AddBotAsync(string gameCode, string customMatchId, int? team = null,
         CancellationToken cancellationToken = default) =>
-        connection.CommandAsync(MatchmakingOpcode.AddCustomMatchBot, new { gameId, customMatchId, team }, cancellationToken);
+        connection.CommandAsync(MatchmakingOpcode.AddCustomMatchBot, new { gameCode, customMatchId, team }, cancellationToken);
 
     /// <inheritdoc cref="RemoveBotAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public void RemoveBot(string gameId, string customMatchId, string memberId) =>
-        Task.Run(() => RemoveBotAsync(gameId, customMatchId, memberId)).GetAwaiter().GetResult();
+    public void RemoveBot(string gameCode, string customMatchId, string memberId) =>
+        Task.Run(() => RemoveBotAsync(gameCode, customMatchId, memberId)).GetAwaiter().GetResult();
 
-    public Task RemoveBotAsync(string gameId, string customMatchId, string memberId,
+    public Task RemoveBotAsync(string gameCode, string customMatchId, string memberId,
         CancellationToken cancellationToken = default) =>
-        connection.CommandAsync(MatchmakingOpcode.RemoveCustomMatchBot, new { gameId, customMatchId, memberId }, cancellationToken);
+        connection.CommandAsync(MatchmakingOpcode.RemoveCustomMatchBot, new { gameCode, customMatchId, memberId }, cancellationToken);
 
     #endregion
 }

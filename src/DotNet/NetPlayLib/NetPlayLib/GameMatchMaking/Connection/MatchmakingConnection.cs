@@ -130,6 +130,13 @@ internal sealed partial class MatchmakingConnection : IAsyncDisposable
         }
     }
 
+    internal async Task<IReadOnlyList<MatchmakingMode>> ListModesAsync(MatchmakingOpcode opcode, string gameCode,
+        CancellationToken cancellationToken)
+    {
+        var data = await CommandAsync(opcode, new { gameCode }, cancellationToken).ConfigureAwait(false);
+        return MatchmakingFrameCodec.Read<MatchmakingModeList>(data).Items;
+    }
+
     private async Task SendAsync(byte[] frame, CancellationToken cancellationToken)
     {
         await sendLock.WaitAsync(cancellationToken).ConfigureAwait(false);

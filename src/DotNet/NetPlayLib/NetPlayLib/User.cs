@@ -1,5 +1,7 @@
 using NetPlayLib.AccountService;
+using NetPlayLib.AccountService.Bans;
 using NetPlayLib.AccountService.GameData;
+using NetPlayLib.AccountService.Games;
 using NetPlayLib.AccountService.Profile;
 using NetPlayLib.AccountService.Identity;
 using NetPlayLib.AccountService.Password;
@@ -26,6 +28,8 @@ public sealed class User
     public SessionClient Sessions { get; }
     public IdentityClient Identities { get; }
     public PasswordClient Password { get; }
+    public GamesClient Games { get; }
+    public BanClient Bans { get; }
 
     #endregion
 
@@ -39,6 +43,8 @@ public sealed class User
         Sessions = new SessionClient(session);
         Identities = new IdentityClient(session);
         Password = new PasswordClient(session);
+        Games = new GamesClient(session);
+        Bans = new BanClient(session);
     }
 
     #endregion

@@ -8,30 +8,30 @@ public sealed partial class CustomMatchClient
 
     /// <inheritdoc cref="KickMemberAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public void KickMember(string gameId, string customMatchId, string memberId) =>
-        Task.Run(() => KickMemberAsync(gameId, customMatchId, memberId)).GetAwaiter().GetResult();
+    public void KickMember(string gameCode, string customMatchId, string memberId) =>
+        Task.Run(() => KickMemberAsync(gameCode, customMatchId, memberId)).GetAwaiter().GetResult();
 
-    public Task KickMemberAsync(string gameId, string customMatchId, string memberId,
+    public Task KickMemberAsync(string gameCode, string customMatchId, string memberId,
         CancellationToken cancellationToken = default) =>
-        connection.CommandAsync(MatchmakingOpcode.KickCustomMatchMember, new { gameId, customMatchId, memberId }, cancellationToken);
+        connection.CommandAsync(MatchmakingOpcode.KickCustomMatchMember, new { gameCode, customMatchId, memberId }, cancellationToken);
 
     /// <inheritdoc cref="RotateInviteCodeAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public void RotateInviteCode(string gameId, string customMatchId) =>
-        Task.Run(() => RotateInviteCodeAsync(gameId, customMatchId)).GetAwaiter().GetResult();
+    public void RotateInviteCode(string gameCode, string customMatchId) =>
+        Task.Run(() => RotateInviteCodeAsync(gameCode, customMatchId)).GetAwaiter().GetResult();
 
-    public Task RotateInviteCodeAsync(string gameId, string customMatchId,
+    public Task RotateInviteCodeAsync(string gameCode, string customMatchId,
         CancellationToken cancellationToken = default) =>
-        connection.CommandAsync(MatchmakingOpcode.RotateCustomMatchCode, new { gameId, customMatchId }, cancellationToken);
+        connection.CommandAsync(MatchmakingOpcode.RotateCustomMatchCode, new { gameCode, customMatchId }, cancellationToken);
 
     /// <inheritdoc cref="ChangeTeamAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public void ChangeTeam(string gameId, string customMatchId, int team) =>
-        Task.Run(() => ChangeTeamAsync(gameId, customMatchId, team)).GetAwaiter().GetResult();
+    public void ChangeTeam(string gameCode, string customMatchId, int team) =>
+        Task.Run(() => ChangeTeamAsync(gameCode, customMatchId, team)).GetAwaiter().GetResult();
 
-    public Task ChangeTeamAsync(string gameId, string customMatchId, int team,
+    public Task ChangeTeamAsync(string gameCode, string customMatchId, int team,
         CancellationToken cancellationToken = default) =>
-        connection.CommandAsync(MatchmakingOpcode.ChangeCustomMatchTeam, new { gameId, customMatchId, team }, cancellationToken);
+        connection.CommandAsync(MatchmakingOpcode.ChangeCustomMatchTeam, new { gameCode, customMatchId, team }, cancellationToken);
 
     #endregion
 }

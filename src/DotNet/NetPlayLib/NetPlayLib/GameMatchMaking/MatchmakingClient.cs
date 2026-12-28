@@ -1,5 +1,6 @@
 using NetPlayLib.GameMatchMaking.Connection;
 using NetPlayLib.GameMatchMaking.Custom;
+using NetPlayLib.GameMatchMaking.Protocol;
 using NetPlayLib.GameMatchMaking.Solo;
 using NetPlayLib.GameMatchMaking.Team;
 
@@ -26,6 +27,23 @@ public sealed class MatchmakingClient : IDisposable, IAsyncDisposable
         Solo = new SoloMatchClient(connection);
         Team = new TeamMatchClient(connection);
         Custom = new CustomMatchClient(connection);
+    }
+
+    #endregion
+
+    #region Games
+
+    /// <inheritdoc cref="ListGamesAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public IReadOnlyList<MatchmakingGame> ListGames() =>
+        Task.Run(() => ListGamesAsync()).GetAwaiter().GetResult();
+
+    /// <summary>Lists the games that are enabled.</summary>
+    public async Task<IReadOnlyList<MatchmakingGame>> ListGamesAsync(CancellationToken cancellationToken = default)
+    {
+        var data = await connection.CommandAsync(MatchmakingOpcode.ListGames, new { }, cancellationToken)
+            .ConfigureAwait(false);
+        return MatchmakingFrameCodec.Read<MatchmakingGameList>(data).Items;
     }
 
     #endregion

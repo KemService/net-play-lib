@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="GameRelayClientStandard/GameRelayClientStandard.csproj" />
+  <Project Path="NetPlayLibStandard/NetPlayLibStandard.csproj" />
+</Solution>

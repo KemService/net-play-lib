@@ -1,0 +1,288 @@
+using System.Net.Http.Headers;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using NetPlayLib.AccountService.Session;
+using NetPlayLib.Utils;
+
+namespace NetPlayLib.AccountService;
+
+public sealed class AccountClient
+{
+    #region Fields
+
+    private static readonly HttpClient DefaultHttpClient = new(new HttpClientHandler { AllowAutoRedirect = false });
+
+    private readonly HttpClient httpClient;
+    private readonly ISessionStore? sessionStore;
+
+    public Uri AccountServiceUrl { get; }
+
+    #endregion
+
+    #region Constructors
+
+    /// <param name="accountServiceUrl">The public base URL of the selected provider.</param>
+    /// <param name="sessionStore">Optional storage dedicated to one account at one provider.</param>
+    /// <param name="httpClient">Optional transport. Configure it without default credentials or automatic redirects.</param>
+    public AccountClient(Uri accountServiceUrl, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
+    {
+        if (accountServiceUrl is null)
+            throw new ArgumentNullException(nameof(accountServiceUrl));
+        if (!accountServiceUrl.IsAbsoluteUri ||
+            accountServiceUrl.Scheme is not ("https" or "http") ||
+            accountServiceUrl.UserInfo.Length != 0 ||
+            accountServiceUrl.Query.Length != 0 ||
+            accountServiceUrl.Fragment.Length != 0)
+        {
+            throw new ArgumentException("An absolute HTTP or HTTPS base URL is required.", nameof(accountServiceUrl));
+        }
+
+        AccountServiceUrl = new Uri(accountServiceUrl.AbsoluteUri.TrimEnd('/') + "/");
+        this.sessionStore = sessionStore;
+        this.httpClient = httpClient ?? DefaultHttpClient;
+    }
+
+    /// <summary>Targets the provider of a saved session.</summary>
+    public AccountClient(SavedSession saved, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
+        : this((saved ?? throw new ArgumentNullException(nameof(saved))).AccountServiceUrl, sessionStore, httpClient)
+    {
+    }
+
+    #endregion
+
+    #region Sign in
+
+    /// <inheritdoc cref="LoginAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public User Login(string userName, string password) =>
+        Task.Run(() => LoginAsync(userName, password)).GetAwaiter().GetResult();
+
+    public Task<User> LoginAsync(string userName, string password, CancellationToken cancellationToken = default) =>
+        SignInAsync("api/v1/auth/login", new { username = userName, password }, cancellationToken);
+
+    /// <inheritdoc cref="RegisterAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public User Register(string userName, string password, string? displayName = null,
+        string? email = null) =>
+        Task.Run(() => RegisterAsync(userName, password, displayName, email)).GetAwaiter().GetResult();
+
+    public Task<User> RegisterAsync(string userName, string password, string? displayName = null,
+        string? email = null, CancellationToken cancellationToken = default) =>
+        SignInAsync("api/v1/auth/register", new { username = userName, password, displayName, email },
+            cancellationToken);
+
+    /// <inheritdoc cref="RegisterGuestAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public User RegisterGuest(string? displayName = null) =>
+        Task.Run(() => RegisterGuestAsync(displayName)).GetAwaiter().GetResult();
+
+    /// <summary>Creates a new guest account. Use a session store to sign back in to it later.</summary>
+    public async Task<User> RegisterGuestAsync(string? displayName = null,
+        CancellationToken cancellationToken = default)
+    {
+        object body = displayName is null ? new { } : new { displayName };
+        var response = await SendAsync(HttpMethod.Post, "api/v1/auth/guest", body, null, cancellationToken)
+            .ConfigureAwait(false);
+        var tokens = Read<TokenResponse>(response);
+        if (string.IsNullOrEmpty(tokens.GuestToken))
+            throw new JsonException("The guest sign-in response did not include a guest token.");
+
+        return await OpenSessionAsync(tokens, tokens.GuestToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc cref="LoginGuestAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public User LoginGuest(SavedSession saved) =>
+        Task.Run(() => LoginGuestAsync(saved)).GetAwaiter().GetResult();
+
+    /// <summary>Signs back in to the guest account of a saved session.</summary>
+    public async Task<User> LoginGuestAsync(SavedSession saved, CancellationToken cancellationToken = default)
+    {
+        if (saved is null)
+            throw new ArgumentNullException(nameof(saved));
+        if (string.IsNullOrWhiteSpace(saved.GuestToken))
+            throw new ArgumentException("The saved session is not a guest session.", nameof(saved));
+        // The guest token is a credential; never send it to a provider other than the one that issued it.
+        if (saved.AccountServiceUrl.AbsoluteUri.TrimEnd('/') != AccountServiceUrl.AbsoluteUri.TrimEnd('/'))
+            throw new ArgumentException("The saved session belongs to another Account Service.", nameof(saved));
+
+        var response = await SendAsync(HttpMethod.Post, "api/v1/auth/guest", new { saved.GuestToken }, null,
+            cancellationToken).ConfigureAwait(false);
+        return await OpenSessionAsync(Read<TokenResponse>(response), saved.GuestToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc cref="LoginSocialAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public (User User, bool Created) LoginSocial(string provider, string token, string? displayName = null) =>
+        Task.Run(() => LoginSocialAsync(provider, token, displayName)).GetAwaiter().GetResult();
+
+    /// <summary>Signs in with a token obtained from the selected provider's SDK.</summary>
+    public async Task<(User User, bool Created)> LoginSocialAsync(string provider, string token,
+        string? displayName = null, CancellationToken cancellationToken = default)
+    {
+        object body = displayName is null ? new { provider, token } : new { provider, token, displayName };
+        var response = await SendAsync(HttpMethod.Post, "api/v1/auth/social", body, null, cancellationToken)
+            .ConfigureAwait(false);
+        var created = (response as JObject)?["created"] is { Type: JTokenType.Boolean } flag
+            ? (bool)flag
+            : throw new JsonException("The social sign-in response has no created flag.");
+        var user = await OpenSessionAsync(Read<TokenResponse>(response), null).ConfigureAwait(false);
+        return (user, created);
+    }
+
+    #endregion
+
+    #region Password reset
+
+    /// <inheritdoc cref="RequestPasswordResetAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void RequestPasswordReset(string email) =>
+        Task.Run(() => RequestPasswordResetAsync(email)).GetAwaiter().GetResult();
+
+    /// <summary>Requests a reset code. Success does not indicate whether any email was sent.</summary>
+    public Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, "api/v1/auth/password/forgot", new { email }, null, cancellationToken);
+
+    /// <inheritdoc cref="ResetPasswordAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void ResetPassword(string email, string code, string newPassword) =>
+        Task.Run(() => ResetPasswordAsync(email, code, newPassword)).GetAwaiter().GetResult();
+
+    public Task ResetPasswordAsync(string email, string code, string newPassword,
+        CancellationToken cancellationToken = default) =>
+        SendAsync(HttpMethod.Post, "api/v1/auth/password/reset", new { email, code, newPassword }, null,
+            cancellationToken);
+
+    #endregion
+
+    #region Health
+
+    /// <inheritdoc cref="CheckHealthAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public string CheckHealth() =>
+        Task.Run(() => CheckHealthAsync()).GetAwaiter().GetResult();
+
+    public async Task<string> CheckHealthAsync(CancellationToken cancellationToken = default)
+    {
+        var response = await SendAsync(HttpMethod.Get, "healthz", null, null, cancellationToken)
+            .ConfigureAwait(false);
+        return Read<HealthResponse>(response).Status;
+    }
+
+    #endregion
+
+    #region Session restore
+
+    /// <inheritdoc cref="ContinueSessionAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public static User? ContinueSession(ISessionStore sessionStore, HttpClient? httpClient = null) =>
+        Task.Run(() => ContinueSessionAsync(sessionStore, httpClient: httpClient)).GetAwaiter().GetResult();
+
+    /// <summary>Restores one saved session, or returns null when sign-in is required.</summary>
+    public static async Task<User?> ContinueSessionAsync(ISessionStore sessionStore,
+        CancellationToken cancellationToken = default, HttpClient? httpClient = null)
+    {
+        if (sessionStore is null)
+            throw new ArgumentNullException(nameof(sessionStore));
+        var data = await sessionStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+        if (data is null)
+            return null;
+
+        var client = new AccountClient(data.AccountServiceUrl, sessionStore, httpClient);
+        var session = new AccountSession(client, sessionStore, data);
+        try
+        {
+            await session.EnsureAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+            return new User(session);
+        }
+        catch (AccountException error) when (error.IsInvalidToken)
+        {
+            return null;
+        }
+    }
+
+    #endregion
+
+    #region HTTP
+
+    private async Task<User> SignInAsync(string path, object body, CancellationToken cancellationToken)
+    {
+        var response = await SendAsync(HttpMethod.Post, path, body, null, cancellationToken).ConfigureAwait(false);
+        return await OpenSessionAsync(Read<TokenResponse>(response), null).ConfigureAwait(false);
+    }
+
+    private async Task<User> OpenSessionAsync(TokenResponse tokens, string? guestToken)
+    {
+        var data = tokens.ToSessionData(AccountServiceUrl, guestToken);
+        if (sessionStore is not null)
+            await sessionStore.SaveAsync(data, CancellationToken.None).ConfigureAwait(false);
+
+        return new User(new AccountSession(this, sessionStore, data));
+    }
+
+    internal async Task<JToken> SendAsync(HttpMethod method, string path, object? body,
+        string? accessToken, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, new Uri(AccountServiceUrl, path));
+        if (accessToken is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        if (body is not null)
+        {
+            request.Content = new ByteArrayContent(StrictJson.Serialize(body));
+            request.Content.Headers.ContentType =
+                new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
+        }
+
+        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        Envelope? envelope;
+        try
+        {
+            var content = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+            envelope = StrictJson.Deserialize<Envelope>(StrictJson.Parse(content), true);
+        }
+        catch (JsonException) when (!response.IsSuccessStatusCode)
+        {
+            throw new AccountException(response.StatusCode, "HTTP_ERROR", null, null);
+        }
+
+        if (!response.IsSuccessStatusCode || envelope?.Success != true)
+        {
+            var code = string.IsNullOrEmpty(envelope?.ErrorCode) ? "HTTP_ERROR" : envelope.ErrorCode;
+            throw new AccountException(response.StatusCode, code, envelope?.ErrorMessage, envelope?.Data);
+        }
+
+        return envelope.Data;
+    }
+
+    internal static T Read<T>(JToken value) where T : class =>
+        StrictJson.Deserialize<T>(value, true) ?? throw new JsonException("The Account Service response has no data.");
+
+    #endregion
+
+    #region Nested types
+
+    private sealed record HealthResponse(string Status);
+
+    private sealed record Envelope(bool Success, string? ErrorCode, string? ErrorMessage, JToken Data);
+
+    internal sealed record TokenResponse(string AccessToken, string RefreshToken, int ExpiresIn, string? GuestToken)
+    {
+        #region Methods
+
+        internal SessionData ToSessionData(Uri url, string? guestToken)
+        {
+            if (string.IsNullOrWhiteSpace(AccessToken) || string.IsNullOrWhiteSpace(RefreshToken) || ExpiresIn <= 0)
+                throw new JsonException("The Account Service response contains an invalid token pair.");
+
+            return new SessionData(url, AccessToken, RefreshToken,
+                DateTimeOffset.UtcNow.AddSeconds(ExpiresIn), guestToken);
+        }
+
+        public override string ToString() => nameof(TokenResponse);
+
+        #endregion
+    }
+
+    #endregion
+}
+

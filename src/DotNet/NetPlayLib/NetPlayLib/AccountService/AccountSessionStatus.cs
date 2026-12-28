@@ -1,6 +1,6 @@
 namespace NetPlayLib.AccountService;
 
-public enum SessionStatus
+public enum AccountSessionStatus
 {
     SignedIn,
     SignedOut,

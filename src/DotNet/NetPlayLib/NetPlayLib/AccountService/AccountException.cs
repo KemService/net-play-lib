@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace NetPlayLib.AccountService;
 
-public class ApiException : Exception
+public class AccountException : Exception
 {
     #region Fields
 
@@ -18,7 +18,7 @@ public class ApiException : Exception
 
     #region Constructors
 
-    internal ApiException(HttpStatusCode statusCode, string errorCode, string? message, JsonElement errorData)
+    internal AccountException(HttpStatusCode statusCode, string errorCode, string? message, JsonElement errorData)
         : base(string.IsNullOrWhiteSpace(message) ? errorCode : message)
     {
         StatusCode = statusCode;

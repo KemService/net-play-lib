@@ -5,7 +5,6 @@ using NetPlayLib.AccountService.Identity;
 using NetPlayLib.AccountService.Password;
 using NetPlayLib.AccountService.Session;
 using NetPlayLib.GameMatchMaking;
-using AccountSession = NetPlayLib.AccountService.Session.Session;
 
 namespace NetPlayLib;
 
@@ -17,7 +16,7 @@ public sealed class User
 
     public Uri AccountServiceUrl => session.AccountServiceUrl;
     public bool IsGuest => session.IsGuest;
-    public SessionStatus SessionStatus => session.Status;
+    public AccountSessionStatus SessionStatus => session.Status;
 
     /// <summary>A snapshot of the current session, usable to sign back in.</summary>
     public SavedSession SavedSession => session.Saved;

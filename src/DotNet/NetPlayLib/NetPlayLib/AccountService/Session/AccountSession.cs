@@ -3,18 +3,18 @@ using System.Text.Json;
 
 namespace NetPlayLib.AccountService.Session;
 
-internal sealed class Session
+internal sealed class AccountSession
 {
     #region Fields
 
-    private readonly Client client;
+    private readonly AccountClient client;
     private readonly ISessionStore? store;
     private readonly SemaphoreSlim changes = new(1, 1);
     private SessionData data;
-    private int status = (int)SessionStatus.SignedIn;
+    private int status = (int)AccountSessionStatus.SignedIn;
 
     internal Uri AccountServiceUrl => client.AccountServiceUrl;
-    internal SessionStatus Status => (SessionStatus)Volatile.Read(ref status);
+    internal AccountSessionStatus Status => (AccountSessionStatus)Volatile.Read(ref status);
     internal bool IsGuest => Volatile.Read(ref data).GuestToken is not null;
     internal SavedSession Saved => new(Volatile.Read(ref data));
 
@@ -22,7 +22,7 @@ internal sealed class Session
 
     #region Constructors
 
-    internal Session(Client client, ISessionStore? store, SessionData initialData)
+    internal AccountSession(AccountClient client, ISessionStore? store, SessionData initialData)
     {
         this.client = client;
         this.store = store;
@@ -42,7 +42,7 @@ internal sealed class Session
             return await client.SendAsync(method, path, body, snapshot.AccessToken, cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (ApiException error) when (error.IsInvalidToken)
+        catch (AccountException error) when (error.IsInvalidToken)
         {
             snapshot = await EnsureAccessTokenAsync(snapshot.AccessToken, cancellationToken).ConfigureAwait(false);
             try
@@ -50,7 +50,7 @@ internal sealed class Session
                 return await client.SendAsync(method, path, body, snapshot.AccessToken, cancellationToken)
                     .ConfigureAwait(false);
             }
-            catch (ApiException retryError) when (retryError.IsInvalidToken)
+            catch (AccountException retryError) when (retryError.IsInvalidToken)
             {
                 await InvalidateIfCurrentAsync(snapshot, CancellationToken.None).ConfigureAwait(false);
                 throw;
@@ -66,16 +66,16 @@ internal sealed class Session
         {
             return await SendOnceAsync(snapshot).ConfigureAwait(false);
         }
-        catch (ApiException error) when (error.IsInvalidToken)
+        catch (AccountException error) when (error.IsInvalidToken)
         {
             snapshot = await EnsureAccessTokenLockedAsync(snapshot.AccessToken, cancellationToken).ConfigureAwait(false);
             try
             {
                 return await SendOnceAsync(snapshot).ConfigureAwait(false);
             }
-            catch (ApiException retryError) when (retryError.IsInvalidToken)
+            catch (AccountException retryError) when (retryError.IsInvalidToken)
             {
-                await ClearAsync(SessionStatus.AuthenticationRequired).ConfigureAwait(false);
+                await ClearAsync(AccountSessionStatus.AuthenticationRequired).ConfigureAwait(false);
                 throw;
             }
         }
@@ -112,8 +112,8 @@ internal sealed class Session
     private async Task<SessionData> EnsureAccessTokenLockedAsync(string? rejectedToken,
         CancellationToken cancellationToken)
     {
-        if (Status != SessionStatus.SignedIn || string.IsNullOrEmpty(data.RefreshToken))
-            throw new ApiException(HttpStatusCode.Unauthorized, "INVALID_TOKEN", "Sign-in is required.", default);
+        if (Status != AccountSessionStatus.SignedIn || string.IsNullOrEmpty(data.RefreshToken))
+            throw new AccountException(HttpStatusCode.Unauthorized, "INVALID_TOKEN", "Sign-in is required.", default);
 
         if (!string.IsNullOrEmpty(data.AccessToken) &&
             data.AccessToken != rejectedToken && data.AccessTokenExpiresAt > DateTimeOffset.UtcNow)
@@ -136,13 +136,13 @@ internal sealed class Session
                 response = await RefreshAsync().ConfigureAwait(false);
             }
         }
-        catch (ApiException error) when (error.IsInvalidToken)
+        catch (AccountException error) when (error.IsInvalidToken)
         {
-            await ClearAsync(SessionStatus.AuthenticationRequired).ConfigureAwait(false);
+            await ClearAsync(AccountSessionStatus.AuthenticationRequired).ConfigureAwait(false);
             throw;
         }
 
-        var tokens = Client.Read<Client.TokenResponse>(response);
+        var tokens = AccountClient.Read<AccountClient.TokenResponse>(response);
         Volatile.Write(ref data, tokens.ToSessionData(AccountServiceUrl, data.GuestToken));
         await PersistAsync().ConfigureAwait(false);
         return data;
@@ -163,20 +163,20 @@ internal sealed class Session
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                if (Status == SessionStatus.SignedIn)
+                if (Status == AccountSessionStatus.SignedIn)
                 {
                     await SendLockedAsync(HttpMethod.Post, "api/v1/auth/logout", null, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
-            catch (ApiException error) when (error.IsInvalidToken)
+            catch (AccountException error) when (error.IsInvalidToken)
             {
                 // An invalid session already has no usable server-side credentials.
             }
             finally
             {
                 // Local credentials are removed even when the server cannot be reached.
-                await ClearAsync(SessionStatus.SignedOut).ConfigureAwait(false);
+                await ClearAsync(AccountSessionStatus.SignedOut).ConfigureAwait(false);
             }
         }
         finally
@@ -227,11 +227,11 @@ internal sealed class Session
             // The revoke response has no data. The list identifies the session making the request.
             var response = await SendLockedAsync(HttpMethod.Get, SessionClient.Path, null, cancellationToken)
                 .ConfigureAwait(false);
-            var isCurrent = Client.Read<SessionInfo[]>(response).Any(item => item.Id == sessionId && item.Current);
+            var isCurrent = AccountClient.Read<SessionInfo[]>(response).Any(item => item.Id == sessionId && item.Current);
             await SendLockedAsync(HttpMethod.Post, SessionClient.Path + "/revoke", new { sessionId }, cancellationToken)
                 .ConfigureAwait(false);
             if (isCurrent)
-                await ClearAsync(SessionStatus.SignedOut).ConfigureAwait(false);
+                await ClearAsync(AccountSessionStatus.SignedOut).ConfigureAwait(false);
         }
         finally
         {
@@ -260,8 +260,8 @@ internal sealed class Session
             var response = await SendLockedAsync(HttpMethod.Post, "api/v1/me/delete", body, cancellationToken)
                 .ConfigureAwait(false);
             Volatile.Write(ref data, data with { GuestToken = null });
-            await ClearAsync(SessionStatus.SignedOut).ConfigureAwait(false);
-            return Client.Read<AccountDeletionResult>(response);
+            await ClearAsync(AccountSessionStatus.SignedOut).ConfigureAwait(false);
+            return AccountClient.Read<AccountDeletionResult>(response);
         }
         finally
         {
@@ -288,7 +288,7 @@ internal sealed class Session
         try
         {
             if (ReferenceEquals(data, rejected))
-                await ClearAsync(SessionStatus.AuthenticationRequired).ConfigureAwait(false);
+                await ClearAsync(AccountSessionStatus.AuthenticationRequired).ConfigureAwait(false);
         }
         finally
         {
@@ -296,7 +296,7 @@ internal sealed class Session
         }
     }
 
-    private async Task ClearAsync(SessionStatus newStatus)
+    private async Task ClearAsync(AccountSessionStatus newStatus)
     {
         Volatile.Write(ref status, (int)newStatus);
         Volatile.Write(ref data, data with

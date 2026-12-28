@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.Json;
-using AccountSession = NetPlayLib.AccountService.Session.Session;
+using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.GameData;
 
@@ -29,7 +29,7 @@ public sealed class GameDataClient
     {
         var response = await session.SendAsync(HttpMethod.Post, "api/v1/me/data/read",
             new { gameCode }, cancellationToken).ConfigureAwait(false);
-        return Client.Read<GameDataSnapshot>(response);
+        return AccountClient.Read<GameDataSnapshot>(response);
     }
 
     /// <inheritdoc cref="SaveAsync"/>
@@ -48,11 +48,11 @@ public sealed class GameDataClient
         {
             var response = await session.SendAsync(HttpMethod.Put, "api/v1/me/data",
                 new { gameCode, userData, version = expectedVersion }, cancellationToken).ConfigureAwait(false);
-            return Client.Read<GameDataSnapshot>(response);
+            return AccountClient.Read<GameDataSnapshot>(response);
         }
-        catch (ApiException error) when (error.StatusCode == HttpStatusCode.Conflict && error.ErrorCode == "DATA_CONFLICT")
+        catch (AccountException error) when (error.StatusCode == HttpStatusCode.Conflict && error.ErrorCode == "DATA_CONFLICT")
         {
-            throw new GameDataConflictException(error, Client.Read<GameDataSnapshot>(error.ErrorData));
+            throw new GameDataConflictException(error, AccountClient.Read<GameDataSnapshot>(error.ErrorData));
         }
     }
 

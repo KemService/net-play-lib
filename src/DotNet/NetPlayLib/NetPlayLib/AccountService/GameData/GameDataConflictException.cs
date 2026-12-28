@@ -1,6 +1,6 @@
 namespace NetPlayLib.AccountService.GameData;
 
-public sealed class GameDataConflictException : ApiException
+public sealed class GameDataConflictException : AccountException
 {
     #region Fields
 
@@ -10,7 +10,7 @@ public sealed class GameDataConflictException : ApiException
 
     #region Constructors
 
-    internal GameDataConflictException(ApiException error, GameDataSnapshot current)
+    internal GameDataConflictException(AccountException error, GameDataSnapshot current)
         : base(error.StatusCode, error.ErrorCode, error.Message, error.ErrorData) => Current = current;
 
     #endregion

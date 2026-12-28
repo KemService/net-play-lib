@@ -1,4 +1,4 @@
-using AccountSession = NetPlayLib.AccountService.Session.Session;
+using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.Identity;
 
@@ -28,7 +28,7 @@ public sealed class IdentityClient
     {
         var response = await session.SendAsync(HttpMethod.Get, Path, null, cancellationToken)
             .ConfigureAwait(false);
-        return Client.Read<IdentityInfo>(response);
+        return AccountClient.Read<IdentityInfo>(response);
     }
 
     /// <inheritdoc cref="LinkAsync"/>

@@ -5,13 +5,13 @@ public sealed class SessionClient
     #region Fields
 
     internal const string Path = "api/v1/auth/sessions";
-    private readonly Session session;
+    private readonly AccountSession session;
 
     #endregion
 
     #region Constructors
 
-    internal SessionClient(Session session) => this.session = session;
+    internal SessionClient(AccountSession session) => this.session = session;
 
     #endregion
 
@@ -26,7 +26,7 @@ public sealed class SessionClient
     {
         var response = await session.SendAsync(HttpMethod.Get, Path, null, cancellationToken)
             .ConfigureAwait(false);
-        return Client.Read<SessionInfo[]>(response);
+        return AccountClient.Read<SessionInfo[]>(response);
     }
 
     /// <inheritdoc cref="RevokeAsync"/>

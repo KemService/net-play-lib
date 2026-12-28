@@ -3,11 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using NetPlayLib.AccountService.Session;
 using NetPlayLib.Utils;
-using AccountSession = NetPlayLib.AccountService.Session.Session;
 
 namespace NetPlayLib.AccountService;
 
-public sealed class Client
+public sealed class AccountClient
 {
     #region Fields
 
@@ -30,7 +29,7 @@ public sealed class Client
     /// <param name="accountServiceUrl">The public base URL of the selected provider.</param>
     /// <param name="sessionStore">Optional storage dedicated to one account at one provider.</param>
     /// <param name="httpClient">Optional transport. Configure it without default credentials or automatic redirects.</param>
-    public Client(Uri accountServiceUrl, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
+    public AccountClient(Uri accountServiceUrl, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
     {
         ArgumentNullException.ThrowIfNull(accountServiceUrl);
         if (!accountServiceUrl.IsAbsoluteUri ||
@@ -48,7 +47,7 @@ public sealed class Client
     }
 
     /// <summary>Targets the provider of a saved session.</summary>
-    public Client(SavedSession saved, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
+    public AccountClient(SavedSession saved, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
         : this((saved ?? throw new ArgumentNullException(nameof(saved))).AccountServiceUrl, sessionStore, httpClient)
     {
     }
@@ -189,14 +188,14 @@ public sealed class Client
         if (data is null)
             return null;
 
-        var client = new Client(data.AccountServiceUrl, sessionStore, httpClient);
+        var client = new AccountClient(data.AccountServiceUrl, sessionStore, httpClient);
         var session = new AccountSession(client, sessionStore, data);
         try
         {
             await session.EnsureAccessTokenAsync(cancellationToken).ConfigureAwait(false);
             return new User(session);
         }
-        catch (ApiException error) when (error.IsInvalidToken)
+        catch (AccountException error) when (error.IsInvalidToken)
         {
             return null;
         }
@@ -239,13 +238,13 @@ public sealed class Client
         }
         catch (JsonException) when (!response.IsSuccessStatusCode)
         {
-            throw new ApiException(response.StatusCode, "HTTP_ERROR", null, default);
+            throw new AccountException(response.StatusCode, "HTTP_ERROR", null, default);
         }
 
         if (!response.IsSuccessStatusCode || envelope?.Success != true)
         {
             var code = string.IsNullOrEmpty(envelope?.ErrorCode) ? "HTTP_ERROR" : envelope.ErrorCode;
-            throw new ApiException(response.StatusCode, code, envelope?.ErrorMessage, envelope?.Data ?? default);
+            throw new AccountException(response.StatusCode, code, envelope?.ErrorMessage, envelope?.Data ?? default);
         }
 
         return envelope.Data;

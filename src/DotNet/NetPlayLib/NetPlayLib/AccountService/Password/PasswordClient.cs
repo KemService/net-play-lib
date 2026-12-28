@@ -1,4 +1,4 @@
-using AccountSession = NetPlayLib.AccountService.Session.Session;
+using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.Password;
 

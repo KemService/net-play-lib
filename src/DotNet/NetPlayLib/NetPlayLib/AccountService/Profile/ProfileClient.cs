@@ -1,4 +1,4 @@
-using AccountSession = NetPlayLib.AccountService.Session.Session;
+using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.Profile;
 
@@ -27,7 +27,7 @@ public sealed class ProfileClient
     {
         var response = await session.SendAsync(HttpMethod.Get, "api/v1/me", null, cancellationToken)
             .ConfigureAwait(false);
-        return Client.Read<ProfileData>(response);
+        return AccountClient.Read<ProfileData>(response);
     }
 
     /// <inheritdoc cref="UpdateAsync"/>
@@ -49,7 +49,7 @@ public sealed class ProfileClient
 
         var response = await session.SendAsync(HttpMethod.Patch, "api/v1/me", body, cancellationToken)
             .ConfigureAwait(false);
-        return Client.Read<ProfileData>(response);
+        return AccountClient.Read<ProfileData>(response);
     }
 
     #endregion

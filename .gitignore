@@ -218,3 +218,6 @@ graphify-out/
 .claude/
 AGENTS.md
 CLAUDE.md
+
+# Unity packages need their .meta files
+!src/Unity/**/*.meta

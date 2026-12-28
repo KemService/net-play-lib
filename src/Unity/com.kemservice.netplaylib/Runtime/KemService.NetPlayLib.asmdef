@@ -1,0 +1,6 @@
+{
+  "name": "KemService.NetPlayLib",
+  "rootNamespace": "NetPlayLib.UnitySupport",
+  "references": [],
+  "autoReferenced": true
+}

@@ -69,6 +69,7 @@ internal static class StrictJson
     }
 
     /// <summary>The value as <typeparamref name="T"/>, or null for a JSON <c>null</c>.</summary>
+    /// <param name="value">The parsed JSON.</param>
     /// <param name="numbersFromStrings">Accept a number sent as a string, as the Account Service client does.</param>
     internal static T? Deserialize<T>(JToken value, bool numbersFromStrings = false) where T : class
     {

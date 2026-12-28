@@ -2,6 +2,9 @@ using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.Profile;
 
+/// <summary>
+/// The signed-in player's profile. Get it from <see cref="User.Profile"/>.
+/// </summary>
 public sealed partial class ProfileClient
 {
     #region Fields
@@ -23,6 +26,14 @@ public sealed partial class ProfileClient
     public ProfileData Get() =>
         Task.Run(() => GetAsync()).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Reads the profile.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="Newtonsoft.Json.JsonException">The response could not be read.</exception>
     public async Task<ProfileData> GetAsync(CancellationToken cancellationToken = default)
     {
         var response = await session.SendAsync(HttpMethod.Get, "api/v1/me", null, cancellationToken)
@@ -35,6 +46,18 @@ public sealed partial class ProfileClient
     public ProfileData Update(ProfileUpdate update, string? currentPassword = null) =>
         Task.Run(() => UpdateAsync(update, currentPassword)).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Changes the display name or email. Only the values set in <paramref name="update"/> are changed.
+    /// </summary>
+    /// <param name="update">The values to change.</param>
+    /// <param name="currentPassword">The account password, when the server asks for it.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The updated profile.</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="update"/> is null.</exception>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="Newtonsoft.Json.JsonException">The response could not be read.</exception>
     public async Task<ProfileData> UpdateAsync(ProfileUpdate update, string? currentPassword = null,
         CancellationToken cancellationToken = default)
     {
@@ -62,6 +85,15 @@ public sealed partial class ProfileClient
     public void RequestEmailVerification(string? currentPassword = null) =>
         Task.Run(() => RequestEmailVerificationAsync(currentPassword)).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Asks the server to email a verification code.
+    /// </summary>
+    /// <param name="currentPassword">The account password, when the server asks for it.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="Newtonsoft.Json.JsonException">The response could not be read.</exception>
     public Task RequestEmailVerificationAsync(string? currentPassword = null,
         CancellationToken cancellationToken = default)
     {
@@ -74,6 +106,15 @@ public sealed partial class ProfileClient
     public void VerifyEmail(string code) =>
         Task.Run(() => VerifyEmailAsync(code)).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Verifies the email address with the emailed code.
+    /// </summary>
+    /// <param name="code">The emailed code.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="Newtonsoft.Json.JsonException">The response could not be read.</exception>
     public Task VerifyEmailAsync(string code, CancellationToken cancellationToken = default) =>
         session.SendAsync(HttpMethod.Post, "api/v1/me/email/verify", new { code }, cancellationToken);
 

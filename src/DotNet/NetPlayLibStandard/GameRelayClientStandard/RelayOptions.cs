@@ -1,5 +1,8 @@
 namespace NetPlayLib.GameRelay;
 
+/// <summary>
+/// Settings of a relay connection. Invalid values are reported when joining.
+/// </summary>
 public sealed class RelayOptions
 {
     #region Fields
@@ -13,6 +16,9 @@ public sealed class RelayOptions
     /// <summary>Limit for connecting and for each command.</summary>
     public TimeSpan RequestTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// How often the connection is kept alive.
+    /// </summary>
     public TimeSpan KeepAliveInterval { get; init; } = TimeSpan.FromSeconds(10);
 
     /// <summary>
@@ -31,6 +37,10 @@ public sealed class RelayOptions
 
     #region Constructors
 
+    /// <summary>
+    /// Creates options for a relay.
+    /// </summary>
+    /// <param name="endpoint">The server URL. See <see cref="Endpoint"/>.</param>
     public RelayOptions(Uri endpoint)
     {
         Endpoint = endpoint;

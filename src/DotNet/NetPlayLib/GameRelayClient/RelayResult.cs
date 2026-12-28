@@ -5,11 +5,17 @@ public class RelayResult
 {
     #region Fields
 
+    /// <summary>
+    /// Whether the operation succeeded.
+    /// </summary>
     public bool Success => Exception is null;
 
     /// <summary>The server's <c>error_code</c>, or <c>null</c> when the failure did not come with one.</summary>
     public string? ErrorCode { get; }
 
+    /// <summary>
+    /// The message of <see cref="Exception"/>, or null on success.
+    /// </summary>
     public string? ErrorMessage => Exception?.Message;
 
     /// <summary>What the throwing method would have thrown, or <c>null</c> on success.</summary>

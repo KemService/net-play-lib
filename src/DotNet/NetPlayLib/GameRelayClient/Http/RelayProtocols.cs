@@ -1,8 +1,22 @@
 namespace NetPlayLib.GameRelay.Http;
 
+/// <summary>
+/// A transport the relay accepts.
+/// </summary>
+/// <param name="Name"><c>ws</c>, <c>tcp</c> or <c>kcp</c>.</param>
+/// <param name="Path">The URL path, for WebSocket.</param>
+/// <param name="Port">The port.</param>
+/// <param name="Secure">Whether TLS is used.</param>
+/// <param name="Subprotocol">The protocol version.</param>
 public sealed record RelayTransport(string Name, string? Path, int Port, bool Secure, string Subprotocol);
 
-/// <summary>The transports that accept connections right now.</summary>
+/// <summary>
+/// The transports that accept connections right now.
+/// </summary>
+/// <param name="DirectRoomsEnabled">Whether Direct rooms can be created.</param>
+/// <param name="MatchmakingEnabled">Whether Matchmaking rooms are served.</param>
+/// <param name="MaxPacketSizeBytes">Use it for <see cref="RelayOptions.MaxPacketSizeBytes"/>.</param>
+/// <param name="Protocols">The transports.</param>
 public sealed record RelayProtocols(bool DirectRoomsEnabled, bool MatchmakingEnabled, int MaxPacketSizeBytes,
     IReadOnlyList<RelayTransport> Protocols)
 {

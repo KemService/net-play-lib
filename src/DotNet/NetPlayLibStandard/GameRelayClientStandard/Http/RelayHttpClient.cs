@@ -17,7 +17,12 @@ public sealed partial class RelayHttpClient : IDisposable
 
     #region Constructors
 
+    /// <summary>
+    /// Creates a client for one relay.
+    /// </summary>
     /// <param name="baseUrl">The relay's HTTP address, for example <c>http://host:7778</c>.</param>
+    /// <exception cref="System.ArgumentNullException"><paramref name="baseUrl"/> is null.</exception>
+    /// <exception cref="System.ArgumentException">The URL is not an absolute http or https URL.</exception>
     public RelayHttpClient(Uri baseUrl)
     {
         if (baseUrl is null)
@@ -42,7 +47,12 @@ public sealed partial class RelayHttpClient : IDisposable
     public bool IsHealthy() =>
         Task.Run(() => IsHealthyAsync()).GetAwaiter().GetResult();
 
-    /// <summary>Whether the process answers. This does not say that it accepts connections.</summary>
+    /// <summary>
+    /// Whether the process answers. This does not say that it accepts connections.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="System.Net.Http.HttpRequestException">The relay could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The request was canceled or took longer than 15 seconds.</exception>
     public async Task<bool> IsHealthyAsync(CancellationToken cancellationToken = default)
     {
         using var response = await http.GetAsync("healthz", cancellationToken).ConfigureAwait(false);
@@ -54,6 +64,15 @@ public sealed partial class RelayHttpClient : IDisposable
     public RelayProtocols GetProtocols() =>
         Task.Run(() => GetProtocolsAsync()).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Reads which transports accept connections.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The transports and limits.</returns>
+    /// <exception cref="RelayException">The server rejected the request. Match on <see cref="RelayException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The relay could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the request took longer than 15 seconds.</exception>
+    /// <exception cref="System.IO.InvalidDataException">The response could not be read.</exception>
     public async Task<RelayProtocols> GetProtocolsAsync(CancellationToken cancellationToken = default)
     {
         using var response = await http.GetAsync("api/protocols", cancellationToken).ConfigureAwait(false);
@@ -72,7 +91,16 @@ public sealed partial class RelayHttpClient : IDisposable
     public DirectRoom CreateDirectRoom(int? maxPlayers = null) =>
         Task.Run(() => CreateDirectRoomAsync(maxPlayers)).GetAwaiter().GetResult();
 
-    /// <summary>Creates a Direct room. Omit <paramref name="maxPlayers"/> to use the server's maximum.</summary>
+    /// <summary>
+    /// Creates a Direct room. Omit <paramref name="maxPlayers"/> to use the server's maximum.
+    /// </summary>
+    /// <param name="maxPlayers">Maximum players, or null.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The room and its secrets.</returns>
+    /// <exception cref="RelayException">The server rejected the request. Match on <see cref="RelayException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The relay could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the request took longer than 15 seconds.</exception>
+    /// <exception cref="System.IO.InvalidDataException">The response could not be read.</exception>
     public async Task<DirectRoom> CreateDirectRoomAsync(int? maxPlayers = null,
         CancellationToken cancellationToken = default)
     {
@@ -113,6 +141,9 @@ public sealed partial class RelayHttpClient : IDisposable
 
     #region Disposal
 
+    /// <summary>
+    /// Releases the HTTP client.
+    /// </summary>
     public void Dispose() => http.Dispose();
 
     #endregion

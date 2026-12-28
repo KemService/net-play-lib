@@ -6,6 +6,9 @@ using NetPlayLib.Utils;
 
 namespace NetPlayLib.AccountService;
 
+/// <summary>
+/// Entry point of the Account Service: sign-in, registration, password reset and session restore. Signing in returns a <see cref="User"/>.
+/// </summary>
 public sealed partial class AccountClient
 {
     #region Fields
@@ -20,15 +23,23 @@ public sealed partial class AccountClient
     private readonly HttpClient httpClient;
     private readonly ISessionStore? sessionStore;
 
+    /// <summary>
+    /// The Account Service base URL, ending with a slash.
+    /// </summary>
     public Uri AccountServiceUrl { get; }
 
     #endregion
 
     #region Constructors
 
-    /// <param name="accountServiceUrl">The public base URL of the selected provider.</param>
-    /// <param name="sessionStore">Optional storage dedicated to one account at one provider.</param>
-    /// <param name="httpClient">Optional transport. Configure it without default credentials or automatic redirects.</param>
+    /// <summary>
+    /// Creates a client for one Account Service.
+    /// </summary>
+    /// <param name="accountServiceUrl">Absolute http or https base URL, without user info, query or fragment.</param>
+    /// <param name="sessionStore">Where the session is saved. Without it the session lasts only as long as the <see cref="User"/> object.</param>
+    /// <param name="httpClient">Your own HTTP client. By default a shared client that does not follow redirects is used.</param>
+    /// <exception cref="System.ArgumentNullException"><paramref name="accountServiceUrl"/> is null.</exception>
+    /// <exception cref="System.ArgumentException">The URL is not an acceptable base URL.</exception>
     public AccountClient(Uri accountServiceUrl, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
     {
         ArgumentNullException.ThrowIfNull(accountServiceUrl);
@@ -46,7 +57,13 @@ public sealed partial class AccountClient
         this.httpClient = httpClient ?? DefaultHttpClient;
     }
 
-    /// <summary>Targets the provider of a saved session.</summary>
+    /// <summary>
+    /// Creates a client for the Account Service that a saved session belongs to.
+    /// </summary>
+    /// <param name="saved">A session loaded with <see cref="SavedSession.LoadAsync"/>.</param>
+    /// <param name="sessionStore">Where the session is saved.</param>
+    /// <param name="httpClient">Your own HTTP client.</param>
+    /// <exception cref="System.ArgumentNullException"><paramref name="saved"/> is null.</exception>
     public AccountClient(SavedSession saved, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
         : this((saved ?? throw new ArgumentNullException(nameof(saved))).AccountServiceUrl, sessionStore, httpClient)
     {
@@ -61,6 +78,18 @@ public sealed partial class AccountClient
     public User Login(string userName, string password) =>
         Task.Run(() => LoginAsync(userName, password)).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Signs in with a user name and password.
+    /// </summary>
+    /// <remarks>An exception thrown by the session store is passed to the caller.</remarks>
+    /// <param name="userName">The sign-in name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The signed-in user.</returns>
+    /// <exception cref="AccountException">The server rejected the request. Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public Task<User> LoginAsync(string userName, string password, CancellationToken cancellationToken = default) =>
         SignInAsync("api/v1/auth/login", new { username = userName, password }, cancellationToken);
 
@@ -70,6 +99,20 @@ public sealed partial class AccountClient
         string? email = null) =>
         Task.Run(() => RegisterAsync(userName, password, displayName, email)).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Creates an account and signs in to it.
+    /// </summary>
+    /// <remarks>An exception thrown by the session store is passed to the caller.</remarks>
+    /// <param name="userName">The sign-in name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="displayName">The name shown to players.</param>
+    /// <param name="email">The email address.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The signed-in user.</returns>
+    /// <exception cref="AccountException">The server rejected the request. Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public Task<User> RegisterAsync(string userName, string password, string? displayName = null,
         string? email = null, CancellationToken cancellationToken = default) =>
         SignInAsync("api/v1/auth/register", new { username = userName, password, displayName, email },
@@ -80,7 +123,17 @@ public sealed partial class AccountClient
     public User RegisterGuest(string? displayName = null) =>
         Task.Run(() => RegisterGuestAsync(displayName)).GetAwaiter().GetResult();
 
-    /// <summary>Creates a new guest account. Use a session store to sign back in to it later.</summary>
+    /// <summary>
+    /// Creates a new guest account. Use a session store to sign back in to it later.
+    /// </summary>
+    /// <remarks>An exception thrown by the session store is passed to the caller.</remarks>
+    /// <param name="displayName">The name shown to players.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The signed-in guest.</returns>
+    /// <exception cref="AccountException">The server rejected the request. Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public async Task<User> RegisterGuestAsync(string? displayName = null,
         CancellationToken cancellationToken = default)
     {
@@ -99,7 +152,19 @@ public sealed partial class AccountClient
     public User LoginGuest(SavedSession saved) =>
         Task.Run(() => LoginGuestAsync(saved)).GetAwaiter().GetResult();
 
-    /// <summary>Signs back in to the guest account of a saved session.</summary>
+    /// <summary>
+    /// Signs back in to the guest account of a saved session.
+    /// </summary>
+    /// <remarks>An exception thrown by the session store is passed to the caller.</remarks>
+    /// <param name="saved">A saved session.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The signed-in guest.</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="saved"/> is null.</exception>
+    /// <exception cref="System.ArgumentException"><paramref name="saved"/> is not a guest session, or belongs to another Account Service.</exception>
+    /// <exception cref="AccountException">The server rejected the request. Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public async Task<User> LoginGuestAsync(SavedSession saved, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(saved);
@@ -119,7 +184,19 @@ public sealed partial class AccountClient
     public (User User, bool Created) LoginSocial(string provider, string token, string? displayName = null) =>
         Task.Run(() => LoginSocialAsync(provider, token, displayName)).GetAwaiter().GetResult();
 
-    /// <summary>Signs in with a token obtained from the selected provider's SDK.</summary>
+    /// <summary>
+    /// Signs in with a token obtained from the selected provider's SDK.
+    /// </summary>
+    /// <remarks>An exception thrown by the session store is passed to the caller.</remarks>
+    /// <param name="provider">The social sign-in provider.</param>
+    /// <param name="token">The token from the provider's SDK.</param>
+    /// <param name="displayName">The name shown to players.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The signed-in user, and whether this sign-in created the account.</returns>
+    /// <exception cref="AccountException">The server rejected the request. Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public async Task<(User User, bool Created)> LoginSocialAsync(string provider, string token,
         string? displayName = null, CancellationToken cancellationToken = default)
     {
@@ -140,7 +217,15 @@ public sealed partial class AccountClient
     public void RequestPasswordReset(string email) =>
         Task.Run(() => RequestPasswordResetAsync(email)).GetAwaiter().GetResult();
 
-    /// <summary>Requests a reset code. Success does not indicate whether any email was sent.</summary>
+    /// <summary>
+    /// Requests a reset code. Success does not indicate whether any email was sent.
+    /// </summary>
+    /// <param name="email">The email address.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="AccountException">The server rejected the request. Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public Task RequestPasswordResetAsync(string email, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, "api/v1/auth/password/forgot", new { email }, null, cancellationToken);
 
@@ -149,6 +234,17 @@ public sealed partial class AccountClient
     public void ResetPassword(string email, string code, string newPassword) =>
         Task.Run(() => ResetPasswordAsync(email, code, newPassword)).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Sets a new password using the emailed reset code.
+    /// </summary>
+    /// <param name="email">The email address.</param>
+    /// <param name="code">The emailed code.</param>
+    /// <param name="newPassword">The new password.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="AccountException">The server rejected the request. Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public Task ResetPasswordAsync(string email, string code, string newPassword,
         CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, "api/v1/auth/password/reset", new { email, code, newPassword }, null,
@@ -163,6 +259,15 @@ public sealed partial class AccountClient
     public string CheckHealth() =>
         Task.Run(() => CheckHealthAsync()).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Asks the Account Service whether it is running.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>The status text of the service.</returns>
+    /// <exception cref="AccountException">The server rejected the request. Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public async Task<string> CheckHealthAsync(CancellationToken cancellationToken = default)
     {
         var response = await SendAsync(HttpMethod.Get, "healthz", null, null, cancellationToken)
@@ -179,7 +284,19 @@ public sealed partial class AccountClient
     public static User? ContinueSession(ISessionStore sessionStore, HttpClient? httpClient = null) =>
         Task.Run(() => ContinueSessionAsync(sessionStore, httpClient: httpClient)).GetAwaiter().GetResult();
 
-    /// <summary>Restores one saved session, or returns null when sign-in is required.</summary>
+    /// <summary>
+    /// Restores one saved session.
+    /// </summary>
+    /// <remarks>An exception thrown by the session store is passed to the caller.</remarks>
+    /// <param name="sessionStore">Where the session is saved.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <param name="httpClient">Your own HTTP client.</param>
+    /// <returns>The signed-in user, or null when nothing is saved or sign-in is required.</returns>
+    /// <exception cref="System.ArgumentNullException"><paramref name="sessionStore"/> is null.</exception>
+    /// <exception cref="AccountException">The server rejected the request. Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public static async Task<User?> ContinueSessionAsync(ISessionStore sessionStore,
         CancellationToken cancellationToken = default, HttpClient? httpClient = null)
     {

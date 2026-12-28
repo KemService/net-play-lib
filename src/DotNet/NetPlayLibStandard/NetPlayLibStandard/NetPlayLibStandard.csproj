@@ -5,6 +5,7 @@
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <RootNamespace>NetPlayLib</RootNamespace>
     <!-- Dependency DLLs are placed next to the library so they can be copied into the game. -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>

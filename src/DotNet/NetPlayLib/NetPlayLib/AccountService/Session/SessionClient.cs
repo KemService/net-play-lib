@@ -1,5 +1,8 @@
 namespace NetPlayLib.AccountService.Session;
 
+/// <summary>
+/// The account's sign-in sessions. Get it from <see cref="User.Sessions"/>.
+/// </summary>
 public sealed partial class SessionClient
 {
     #region Fields
@@ -22,6 +25,14 @@ public sealed partial class SessionClient
     public IReadOnlyList<SessionInfo> List() =>
         Task.Run(() => ListAsync()).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Lists the active sessions.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public async Task<IReadOnlyList<SessionInfo>> ListAsync(CancellationToken cancellationToken = default)
     {
         var response = await session.SendAsync(HttpMethod.Get, Path, null, cancellationToken)
@@ -34,6 +45,15 @@ public sealed partial class SessionClient
     public void Revoke(Guid sessionId) =>
         Task.Run(() => RevokeAsync(sessionId)).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Ends one session. Ending the current one signs this <see cref="User"/> out.
+    /// </summary>
+    /// <param name="sessionId">The session to end.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public Task RevokeAsync(Guid sessionId, CancellationToken cancellationToken = default) =>
         session.RevokeAsync(sessionId, cancellationToken);
 
@@ -42,6 +62,14 @@ public sealed partial class SessionClient
     public void RevokeOthers() =>
         Task.Run(() => RevokeOthersAsync()).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Ends every session except the current one.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
     public Task RevokeOthersAsync(CancellationToken cancellationToken = default) =>
         session.SendAsync(HttpMethod.Delete, Path, null, cancellationToken);
 

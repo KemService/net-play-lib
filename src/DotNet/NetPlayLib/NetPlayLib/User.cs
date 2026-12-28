@@ -26,6 +26,10 @@ public sealed class User
     public Uri AccountServiceUrl => session.AccountServiceUrl;
     public bool IsGuest => session.IsGuest;
     public SessionStatus SessionStatus => session.Status;
+
+    /// <summary>A snapshot of the current session, usable to sign back in.</summary>
+    public SavedSession SavedSession => session.Saved;
+
     public ProfileClient Profile { get; }
     public GameDataClient GameData { get; }
     public SessionClient Sessions { get; }

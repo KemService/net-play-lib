@@ -12,6 +12,7 @@ internal sealed class Session(Client client, ISessionStore? store, SessionData i
     internal Uri AccountServiceUrl => client.AccountServiceUrl;
     internal SessionStatus Status => (SessionStatus)Volatile.Read(ref status);
     internal bool IsGuest => Volatile.Read(ref data).GuestToken is not null;
+    internal SavedSession Saved => new(Volatile.Read(ref data));
 
     internal Task<SessionData> EnsureAccessTokenAsync(CancellationToken cancellationToken) =>
         EnsureAccessTokenAsync(null, cancellationToken);

@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -38,6 +37,12 @@ public sealed class Client
         this.httpClient = httpClient ?? DefaultHttpClient;
     }
 
+    /// <summary>Targets the provider of a saved session.</summary>
+    public Client(SavedSession saved, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
+        : this((saved ?? throw new ArgumentNullException(nameof(saved))).AccountServiceUrl, sessionStore, httpClient)
+    {
+    }
+
     public Uri AccountServiceUrl { get; }
 
     /// <inheritdoc cref="LoginAsync"/>
@@ -46,7 +51,7 @@ public sealed class Client
         Task.Run(() => LoginAsync(userName, password)).GetAwaiter().GetResult();
 
     public Task<User> LoginAsync(string userName, string password, CancellationToken cancellationToken = default) =>
-        SignInAsync("api/v1/auth/login", new { username = userName, password }, null, cancellationToken);
+        SignInAsync("api/v1/auth/login", new { username = userName, password }, cancellationToken);
 
     /// <inheritdoc cref="RegisterAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -57,15 +62,46 @@ public sealed class Client
     public Task<User> RegisterAsync(string userName, string password, string? displayName = null,
         string? email = null, CancellationToken cancellationToken = default) =>
         SignInAsync("api/v1/auth/register", new { username = userName, password, displayName, email },
-            null, cancellationToken);
+            cancellationToken);
+
+    /// <inheritdoc cref="RegisterGuestAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public User RegisterGuest(string? displayName = null) =>
+        Task.Run(() => RegisterGuestAsync(displayName)).GetAwaiter().GetResult();
+
+    /// <summary>Creates a new guest account. Use a session store to sign back in to it later.</summary>
+    public async Task<User> RegisterGuestAsync(string? displayName = null,
+        CancellationToken cancellationToken = default)
+    {
+        object body = displayName is null ? new { } : new { displayName };
+        var response = await SendAsync(HttpMethod.Post, "api/v1/auth/guest", body, null, cancellationToken)
+            .ConfigureAwait(false);
+        var tokens = Read<TokenResponse>(response);
+        if (string.IsNullOrEmpty(tokens.GuestToken))
+            throw new JsonException("The guest sign-in response did not include a guest token.");
+
+        return await OpenSessionAsync(tokens, tokens.GuestToken).ConfigureAwait(false);
+    }
 
     /// <inheritdoc cref="LoginGuestAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
-    public User LoginGuest() =>
-        Task.Run(() => LoginGuestAsync()).GetAwaiter().GetResult();
+    public User LoginGuest(SavedSession saved) =>
+        Task.Run(() => LoginGuestAsync(saved)).GetAwaiter().GetResult();
 
-    public Task<User> LoginGuestAsync(CancellationToken cancellationToken = default) =>
-        SignInAsync("api/v1/auth/guest", new { }, null, cancellationToken);
+    /// <summary>Signs back in to the guest account of a saved session.</summary>
+    public async Task<User> LoginGuestAsync(SavedSession saved, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(saved);
+        if (string.IsNullOrWhiteSpace(saved.GuestToken))
+            throw new ArgumentException("The saved session is not a guest session.", nameof(saved));
+        // The guest token is a credential; never send it to a provider other than the one that issued it.
+        if (saved.AccountServiceUrl.AbsoluteUri.TrimEnd('/') != AccountServiceUrl.AbsoluteUri.TrimEnd('/'))
+            throw new ArgumentException("The saved session belongs to another Account Service.", nameof(saved));
+
+        var response = await SendAsync(HttpMethod.Post, "api/v1/auth/guest", new { saved.GuestToken }, null,
+            cancellationToken).ConfigureAwait(false);
+        return await OpenSessionAsync(Read<TokenResponse>(response), saved.GuestToken).ConfigureAwait(false);
+    }
 
     /// <inheritdoc cref="LoginSocialAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -130,21 +166,6 @@ public sealed class Client
             return null;
 
         var client = new Client(data.AccountServiceUrl, sessionStore, httpClient);
-        if (data.RefreshToken is null && data.GuestToken is not null)
-        {
-            try
-            {
-                return await client.SignInAsync("api/v1/auth/guest", new { data.GuestToken },
-                    data.GuestToken, cancellationToken).ConfigureAwait(false);
-            }
-            catch (ApiException error) when (error.StatusCode == HttpStatusCode.Unauthorized &&
-                error.ErrorCode == "INVALID_CREDENTIALS")
-            {
-                await sessionStore.DeleteAsync(CancellationToken.None).ConfigureAwait(false);
-                return null;
-            }
-        }
-
         var session = new AccountSession(client, sessionStore, data);
         try
         {
@@ -157,16 +178,10 @@ public sealed class Client
         }
     }
 
-    private async Task<User> SignInAsync(string path, object body, string? guestToken,
-        CancellationToken cancellationToken)
+    private async Task<User> SignInAsync(string path, object body, CancellationToken cancellationToken)
     {
         var response = await SendAsync(HttpMethod.Post, path, body, null, cancellationToken).ConfigureAwait(false);
-        var tokens = Read<TokenResponse>(response);
-        guestToken = tokens.GuestToken ?? guestToken;
-        if (path == "api/v1/auth/guest" && string.IsNullOrEmpty(guestToken))
-            throw new JsonException("The guest sign-in response did not include a guest token.");
-
-        return await OpenSessionAsync(tokens, guestToken).ConfigureAwait(false);
+        return await OpenSessionAsync(Read<TokenResponse>(response), null).ConfigureAwait(false);
     }
 
     private async Task<User> OpenSessionAsync(TokenResponse tokens, string? guestToken)

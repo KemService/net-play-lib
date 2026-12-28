@@ -192,6 +192,12 @@
             <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
             <exception cref="T:Newtonsoft.Json.JsonException">The response could not be read.</exception>
         </member>
+        <member name="M:NetPlayLib.AccountService.AccountClient.GetImageAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <summary>Reads a JPEG file. Only its errors use the JSON envelope.</summary>
+        </member>
+        <member name="M:NetPlayLib.AccountService.AccountClient.CreateRequest(System.Net.Http.HttpMethod,System.String,System.Object,System.String)">
+            <summary>Bytes are sent as an image file, any other body as JSON.</summary>
+        </member>
         <member name="M:NetPlayLib.AccountService.AccountClient.TryLogin(System.String,System.String)">
             <inheritdoc cref="M:NetPlayLib.AccountService.AccountClient.TryLoginAsync(System.String,System.String,System.Threading.CancellationToken)"/>
             <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -874,6 +880,53 @@
             <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
             <exception cref="T:Newtonsoft.Json.JsonException">The response could not be read.</exception>
         </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.GetAvatar">
+            <inheritdoc cref="M:NetPlayLib.AccountService.Profile.ProfileClient.GetAvatarAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.GetAvatarAsync(System.Threading.CancellationToken)">
+            <summary>
+            Downloads the avatar. Keep it in memory and call this again only after the avatar changes.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <returns>A JPEG file of at most 256×256 pixels, not always square, or null when the player has no avatar.</returns>
+            <exception cref="T:NetPlayLib.AccountService.AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="P:NetPlayLib.AccountService.AccountException.ErrorCode"/>.</exception>
+            <exception cref="T:System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+            <exception cref="T:Newtonsoft.Json.JsonException">The response could not be read.</exception>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.SetAvatar(System.Byte[])">
+            <inheritdoc cref="M:NetPlayLib.AccountService.Profile.ProfileClient.SetAvatarAsync(System.Byte[],System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.SetAvatarAsync(System.Byte[],System.Threading.CancellationToken)">
+            <summary>
+            Uploads an avatar, replacing the current one. The server shrinks it to fit within 256×256 pixels, keeps its
+            proportions and stores it as JPEG. It ignores EXIF orientation, so rotate photos upright first.
+            </summary>
+            <remarks>The server allows 20 uploads per hour, rejected images included.</remarks>
+            <param name="image">The bytes of a JPEG or PNG file, at most 2 MB and 2048×2048 pixels.</param>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:System.ArgumentNullException"><paramref name="image"/> is null.</exception>
+            <exception cref="T:NetPlayLib.AccountService.AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="P:NetPlayLib.AccountService.AccountException.ErrorCode"/>.</exception>
+            <exception cref="T:System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+            <exception cref="T:Newtonsoft.Json.JsonException">The response could not be read.</exception>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.RemoveAvatar">
+            <inheritdoc cref="M:NetPlayLib.AccountService.Profile.ProfileClient.RemoveAvatarAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.RemoveAvatarAsync(System.Threading.CancellationToken)">
+            <summary>
+            Removes the avatar. It also succeeds when there is none.
+            </summary>
+            <param name="cancellationToken">Cancels the operation.</param>
+            <exception cref="T:NetPlayLib.AccountService.AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="P:NetPlayLib.AccountService.AccountException.ErrorCode"/>.</exception>
+            <exception cref="T:System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+            <exception cref="T:System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+            <exception cref="T:Newtonsoft.Json.JsonException">The response could not be read.</exception>
+        </member>
         <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.RequestEmailVerification(System.String)">
             <inheritdoc cref="M:NetPlayLib.AccountService.Profile.ProfileClient.RequestEmailVerificationAsync(System.String,System.Threading.CancellationToken)"/>
             <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -917,6 +970,27 @@
         </member>
         <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.TryUpdateAsync(NetPlayLib.AccountService.Profile.ProfileUpdate,System.String,System.Threading.CancellationToken)">
             <summary><see cref="M:NetPlayLib.AccountService.Profile.ProfileClient.UpdateAsync(NetPlayLib.AccountService.Profile.ProfileUpdate,System.String,System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.TryGetAvatar">
+            <inheritdoc cref="M:NetPlayLib.AccountService.Profile.ProfileClient.TryGetAvatarAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.TryGetAvatarAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.AccountService.Profile.ProfileClient.GetAvatarAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.TrySetAvatar(System.Byte[])">
+            <inheritdoc cref="M:NetPlayLib.AccountService.Profile.ProfileClient.TrySetAvatarAsync(System.Byte[],System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.TrySetAvatarAsync(System.Byte[],System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.AccountService.Profile.ProfileClient.SetAvatarAsync(System.Byte[],System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.TryRemoveAvatar">
+            <inheritdoc cref="M:NetPlayLib.AccountService.Profile.ProfileClient.TryRemoveAvatarAsync(System.Threading.CancellationToken)"/>
+            <remarks>Blocks the calling thread until the operation completes.</remarks>
+        </member>
+        <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.TryRemoveAvatarAsync(System.Threading.CancellationToken)">
+            <summary><see cref="M:NetPlayLib.AccountService.Profile.ProfileClient.RemoveAvatarAsync(System.Threading.CancellationToken)"/> that reports a failure in the result instead of throwing.</summary>
         </member>
         <member name="M:NetPlayLib.AccountService.Profile.ProfileClient.TryRequestEmailVerification(System.String)">
             <inheritdoc cref="M:NetPlayLib.AccountService.Profile.ProfileClient.TryRequestEmailVerificationAsync(System.String,System.Threading.CancellationToken)"/>

@@ -1,8 +1,8 @@
+using System.Collections.ObjectModel;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 using NetPlayLib.GameRelay;
 using NetPlayLib.GameRelay.Events;
@@ -20,13 +20,22 @@ public partial class RoomView : UserControl
     private string? reconnectToken;
     private string? shownRoom;
 
-    // The relay only knows peer ids, so players tell each other their names with private game bytes.
+    // The relay only knows peer ids, so players tell each other their names and avatars with private game bytes.
     private static readonly byte[] NameTag = Encoding.UTF8.GetBytes("\0examplechat.name:");
+    private static readonly byte[] AvatarTag = Encoding.UTF8.GetBytes("\0examplechat.avatar:");
     private const int NameLimit = 40;
+    private const int FrameHeader = 3;
     private readonly Dictionary<ushort, string> names = [];
+    private readonly Dictionary<ushort, PeerAvatar> avatars = [];
+
+    private const int ChatLimit = 500;
+    private readonly ObservableCollection<ChatEntry> chat = [];
 
     /// <summary>The name this player announces to the room; empty when they have none.</summary>
     public Func<string> MyName { get; set; } = () => "";
+
+    /// <summary>The JPEG this player shows to the room, or <c>null</c>.</summary>
+    public Func<byte[]?> MyAvatar { get; set; } = () => null;
 
     private RelayClient Client => client ?? throw new InvalidOperationException("Chưa vào phòng.");
 
@@ -57,6 +66,7 @@ public partial class RoomView : UserControl
     public RoomView()
     {
         InitializeComponent();
+        ChatList.ItemsSource = chat;
     }
 
     #endregion
@@ -75,6 +85,7 @@ public partial class RoomView : UserControl
         if (room != shownRoom)
             Forget();
         shownRoom = room;
+        Avatar(joined.State.PeerId).SetPicture(AvatarImage.ReadStored(MyAvatar()));
         Log($"Đã vào phòng {joined.State.RoomId}, bạn là peer {joined.State.PeerId}.");
         Refresh();
         _ = ReadAsync(joined);
@@ -129,7 +140,8 @@ public partial class RoomView : UserControl
     private void Forget()
     {
         names.Clear();
-        ChatList.Items.Clear();
+        avatars.Clear();
+        chat.Clear();
         LogList.Items.Clear();
         Tabs.SelectedItem = ChatTab;
         ChatTab.Header = "Chat";
@@ -193,15 +205,23 @@ public partial class RoomView : UserControl
                     continue;
                 }
 
+                if (message is GameMessage picture && picture.Payload.Span.StartsWith(AvatarTag))
+                {
+                    // An empty or unusable picture leaves the letter.
+                    Avatar(picture.SenderPeerId)
+                        .SetPicture(AvatarImage.ReadShared(picture.Payload[AvatarTag.Length..].ToArray()));
+                    continue;
+                }
+
                 if (message is ChatMessage { Scope: "private" } secret)
-                    LogPrivate($"[riêng] {PeerName(secret.SenderPeerId)} → bạn: {secret.Message}", secret.SenderPeerId);
+                    ShowChat(secret.SenderPeerId, secret.Message, secret.SenderPeerId);
                 else if (message is PeerJoined arrived)
                 {
                     await AnnounceAsync(source, [arrived.PeerId]);
                     _ = LogArrivalAsync(source, arrived);
                 }
                 else if (message is ChatMessage said)
-                    LogChat(Describe(said));
+                    ShowChat(said.SenderPeerId, said.Message, null);
                 else
                     Log(Describe(message));
                 if (message is Kicked or RoomClosed)
@@ -241,7 +261,6 @@ public partial class RoomView : UserControl
 
     private string Describe(RelayEvent message) => message switch
     {
-        ChatMessage chat => $"{PeerName(chat.SenderPeerId)}: {chat.Message}",
         GameMessage game => $"Byte từ {PeerName(game.SenderPeerId)} ({game.Kind}, {game.Payload.Length} byte): " +
                             Encoding.UTF8.GetString(game.Payload.Span),
         PeerLeft left => $"{PeerName(left.PeerId)} rời ({left.Reason}).",
@@ -268,6 +287,8 @@ public partial class RoomView : UserControl
 
     private void ShowRoom()
     {
+        foreach (var (peer, avatar) in avatars)
+            avatar.Rename(PeerName(peer));
         var selected = SelectedPeers();
         PlayerList.Items.Clear();
         Ui.Show(ReconnectButton, client is null);
@@ -282,7 +303,7 @@ public partial class RoomView : UserControl
 
         foreach (var player in state.Players.OrderBy(player => player.PeerId))
         {
-            var item = new ListBoxItem { Tag = player, Content = Describe(player, state) };
+            var item = new ListBoxItem { Tag = player, Content = Row(player, state) };
             PlayerList.Items.Add(item);
             item.IsSelected = selected.Contains(player.PeerId);
         }
@@ -300,6 +321,21 @@ public partial class RoomView : UserControl
         Ui.Show(StartButton, startable);
         Ui.Show(RotateButton, startable);
         Ui.Show(UserDataPanel, state.IsMaster && state.RoomType == RoomType.Matchmaking);
+    }
+
+    private StackPanel Row(RoomPlayer player, RoomState state)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2) };
+        row.Children.Add(new ContentControl
+        {
+            Style = (Style)FindResource("Avatar"), Width = 24, Height = 24, Content = Avatar(player.PeerId)
+        });
+        row.Children.Add(new TextBlock
+        {
+            Text = Describe(player, state), Margin = new Thickness(8, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        return row;
     }
 
     private string Describe(RoomPlayer player, RoomState state) =>
@@ -379,7 +415,7 @@ public partial class RoomView : UserControl
 
     #endregion
 
-    #region Names
+    #region Names and avatars
 
     /// <summary>The announced name of a peer. The id is added when two players use the same name.</summary>
     private string PeerName(ushort peer)
@@ -408,21 +444,33 @@ public partial class RoomView : UserControl
             names[peer] = name;
     }
 
+    private PeerAvatar Avatar(ushort peer)
+    {
+        if (!avatars.TryGetValue(peer, out var avatar))
+            avatars[peer] = avatar = new PeerAvatar(PeerName(peer));
+        return avatar;
+    }
+
     private async Task AnnounceAsync(RelayClient source, IReadOnlyList<ushort> peers)
     {
         var name = Clean(MyName());
         if (name.Length == 0)
             return;
         byte[] payload = [.. NameTag, .. Encoding.UTF8.GetBytes(name)];
+        // Sent even when empty: a player who came back may have removed the avatar.
+        byte[] picture = [.. AvatarTag, .. AvatarImage.Shrink(MyAvatar()) ?? []];
+        if (picture.Length + FrameHeader > options?.MaxPacketSizeBytes)
+            picture = AvatarTag;
         foreach (var peer in peers.Where(peer => peer != source.State.PeerId))
         {
             try
             {
                 await source.SendPrivateAsync(peer, payload);
+                await source.SendPrivateAsync(peer, picture);
             }
             catch (Exception error)
             {
-                Log($"Không gửi được tên. {Ui.Describe(error)}");
+                Log($"Không gửi được tên và avatar. {Ui.Describe(error)}");
             }
         }
     }
@@ -453,20 +501,29 @@ public partial class RoomView : UserControl
         if (Recipient is { } peer)
         {
             await Client.SendPrivateChatAsync(peer, text);
-            LogPrivate($"[riêng] Bạn → {PeerName(peer)}: {text}", peer);
+            ShowChat(null, text, peer);
         }
         else
         {
             await Client.SendChatAsync(text);
-            Ui.Log(ChatList, $"Tôi: {text}");
+            ShowChat(null, text, null);
         }
 
         ChatBox.Clear();
     });
 
-    private void LogChat(string text)
+    /// <summary>Adds a message; <paramref name="sender"/> is <c>null</c> for this player's own.</summary>
+    private void ShowChat(ushort? sender, string text, ushort? privatePeer)
     {
-        Ui.Log(ChatList, text);
+        var mine = sender is null;
+        if ((sender ?? client?.State.PeerId) is not { } from)
+            return;
+        var receiver = mine && privatePeer is { } to ? Avatar(to) : null;
+        var entry = new ChatEntry(Avatar(from), text, mine, privatePeer, receiver, chat.LastOrDefault());
+        chat.Add(entry);
+        while (chat.Count > ChatLimit)
+            chat.RemoveAt(0);
+        ChatList.ScrollIntoView(entry);
         MarkUnread();
     }
 
@@ -523,19 +580,11 @@ public partial class RoomView : UserControl
             ChooseRecipient(player.PeerId);
     }
 
-    private void LogPrivate(string text, ushort peer)
+    private void ChatDoubleClicked(object sender, MouseButtonEventArgs e)
     {
-        var line = new ListBoxItem
-        {
-            Content = $"{DateTime.Now:HH:mm:ss}  {text}",
-            Tag = peer,
-            Foreground = (Brush)FindResource("AccentBrush"),
-            ToolTip = "Nhấp đúp để trả lời riêng"
-        };
-        line.MouseDoubleClick += (_, _) => ChooseRecipient(peer);
-        ChatList.Items.Add(line);
-        ChatList.ScrollIntoView(line);
-        MarkUnread();
+        if (ItemsControl.ContainerFromElement(ChatList, (DependencyObject)e.OriginalSource)
+            is ListBoxItem { DataContext: ChatEntry { PrivatePeer: { } peer } })
+            ChooseRecipient(peer);
     }
 
     #endregion

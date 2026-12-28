@@ -19,7 +19,7 @@ Every operation also has a `Try...` form returning `NetPlayResult` / `NetPlayRes
 
 | `ErrorCode` | What to do |
 | --- | --- |
-| `VALIDATION_ERROR` | `ErrorData.field` names the invalid field |
+| `VALIDATION_ERROR` | `ErrorData.field` names the invalid field; `avatar` means the image is not JPEG/PNG or is too large |
 | `INVALID_REQUEST` | A client bug |
 | `INVALID_CODE` | Retype the code or request a new one |
 | `INVALID_CREDENTIALS` | Wrong user name, password or guest token |
@@ -29,7 +29,7 @@ Every operation also has a `Try...` form returning `NetPlayResult` / `NetPlayRes
 | `ACCOUNT_ARCHIVED` | Deletion was requested; send the player to support |
 | `PROVIDER_DISABLED` | Hide that sign-in method |
 | `GAME_DISABLED` | Show maintenance |
-| `NOT_FOUND` | Unknown game, provider or session |
+| `NOT_FOUND` | Unknown game, provider or session. A missing avatar is `null`, not an error |
 | `USERNAME_TAKEN`, `EMAIL_TAKEN` | Ask for another |
 | `IDENTITY_IN_USE`, `PROVIDER_ALREADY_LINKED`, `LAST_LOGIN_METHOD` | See [identities](identities-password.md) |
 | `DATA_CONFLICT` | [Merge and save again](game-data.md) |

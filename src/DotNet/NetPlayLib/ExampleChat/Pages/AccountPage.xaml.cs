@@ -1,6 +1,8 @@
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Win32;
 using NetPlayLib;
 using NetPlayLib.AccountService;
 using NetPlayLib.AccountService.GameData;
@@ -79,6 +81,7 @@ public partial class AccountPage : UserControl, IPage
         PlayedList.Items.Clear();
         BanList.Items.Clear();
         ForgetGameData();
+        ShowAvatar();
 
         await state.RunAsync(async () =>
         {
@@ -107,11 +110,46 @@ public partial class AccountPage : UserControl, IPage
     private void ShowProfile(ProfileData profile)
     {
         state.ShowProfile(profile);
+        ShowAvatar();
         NameBox.Text = profile.DisplayName;
         EmailBox.Text = profile.Email;
         ProfileText.Text = $"username {profile.Username} · email {(profile.EmailVerified ? "đã" : "chưa")} xác minh" +
                            $" · tạo lúc {profile.CreatedAt.LocalDateTime}";
     }
+
+    #endregion
+
+    #region Avatar
+
+    private void ShowAvatar()
+    {
+        var avatar = new PeerAvatar(state.PlayerName);
+        avatar.SetPicture(AvatarImage.ReadStored(state.Avatar));
+        AvatarView.Content = avatar;
+        Ui.Show(RemoveAvatarButton, state.Avatar is not null);
+    }
+
+    private async void ChooseAvatar(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = "Chọn avatar", Filter = "Ảnh JPEG, PNG|*.jpg;*.jpeg;*.png" };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+            return;
+        await state.RunAsync(async () =>
+        {
+            if (new FileInfo(dialog.FileName).Length > AvatarImage.MaxUploadBytes)
+                throw new InvalidOperationException("Ảnh lớn hơn 2 MB.");
+            await state.SetAvatarAsync(await File.ReadAllBytesAsync(dialog.FileName));
+            ShowAvatar();
+            state.Alert("Đã đổi avatar.");
+        });
+    }
+
+    private async void RemoveAvatar(object sender, RoutedEventArgs e) => await state.RunAsync(async () =>
+    {
+        await state.RemoveAvatarAsync();
+        ShowAvatar();
+        state.Alert("Đã gỡ avatar.");
+    });
 
     #endregion
 

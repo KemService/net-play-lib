@@ -6,6 +6,20 @@
             <TextBlock x:Name="TitleText" Style="{StaticResource Title}" />
 
             <StackPanel x:Name="ProfilePanel">
+                <GroupBox Header="Avatar">
+                    <DockPanel>
+                        <ContentControl x:Name="AvatarView" Style="{StaticResource Avatar}" Width="72" Height="72"
+                                        Margin="3,3,12,3" />
+                        <StackPanel VerticalAlignment="Center">
+                            <WrapPanel>
+                                <Button Content="Chọn ảnh…" Click="ChooseAvatar" />
+                                <Button x:Name="RemoveAvatarButton" Content="Gỡ" Click="RemoveAvatar" />
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Hint}"
+                                       Text="JPEG hoặc PNG, tối đa 2 MB và 2048×2048. Người cùng phòng sẽ thấy ảnh này." />
+                        </StackPanel>
+                    </DockPanel>
+                </GroupBox>
                 <GroupBox Header="Hồ sơ">
                     <StackPanel>
                         <TextBlock x:Name="ProfileText" Style="{StaticResource Hint}" />

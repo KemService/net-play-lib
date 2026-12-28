@@ -19,7 +19,11 @@
                         <ComboBox x:Name="RecipientBox" DockPanel.Dock="Left" MinWidth="130" />
                         <TextBox x:Name="ChatBox" MaxLength="600" KeyDown="ChatKeyDown" />
                     </DockPanel>
-                    <ListBox x:Name="ChatList" Margin="3" />
+                    <ListBox x:Name="ChatList" Margin="3" Padding="4" MouseDoubleClick="ChatDoubleClicked"
+                             ItemTemplate="{StaticResource ChatTemplate}"
+                             ItemContainerStyle="{StaticResource ChatRow}"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             VirtualizingPanel.ScrollUnit="Pixel" />
                 </DockPanel>
             </TabItem>
 

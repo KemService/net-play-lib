@@ -340,17 +340,50 @@ public sealed partial class AccountClient
     internal async Task<JToken> SendAsync(HttpMethod method, string path, object? body,
         string? accessToken, CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(method, new Uri(AccountServiceUrl, path));
+        using var request = CreateRequest(method, path, body, accessToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        return await ReadDataAsync(response).ConfigureAwait(false);
+    }
+
+    /// <summary>Reads a JPEG file. Only its errors use the JSON envelope.</summary>
+    internal async Task<byte[]> GetImageAsync(string path, string? accessToken, CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(HttpMethod.Get, path, null, accessToken);
+        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        // Throws for every failed status.
+        if (!response.IsSuccessStatusCode)
+            await ReadDataAsync(response).ConfigureAwait(false);
+
+        var image = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+        if (response.Content.Headers.ContentType?.MediaType != "image/jpeg" || image.Length == 0)
+            throw new JsonException("The Account Service response is not a JPEG image.");
+        return image;
+    }
+
+    /// <summary>Bytes are sent as an image file, any other body as JSON.</summary>
+    private HttpRequestMessage CreateRequest(HttpMethod method, string path, object? body, string? accessToken)
+    {
+        var request = new HttpRequestMessage(method, new Uri(AccountServiceUrl, path));
         if (accessToken is not null)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        if (body is not null)
+        if (body is byte[] image)
+        {
+            request.Content = new ByteArrayContent(image);
+            var isPng = image.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 });
+            request.Content.Headers.ContentType = new MediaTypeHeaderValue(isPng ? "image/png" : "image/jpeg");
+        }
+        else if (body is not null)
         {
             request.Content = new ByteArrayContent(StrictJson.Serialize(body));
             request.Content.Headers.ContentType =
                 new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
         }
 
-        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        return request;
+    }
+
+    private static async Task<JToken> ReadDataAsync(HttpResponseMessage response)
+    {
         Envelope? envelope;
         try
         {

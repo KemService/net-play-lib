@@ -43,6 +43,7 @@ public sealed partial class ClientState
         roomView.Noticed += Alert;
         roomView.Runner = RunAsync;
         roomView.MyName = () => PlayerName;
+        roomView.MyAvatar = () => Avatar;
     }
 
     #endregion

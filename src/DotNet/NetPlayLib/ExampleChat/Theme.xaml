@@ -178,6 +178,97 @@
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
 
+    <!-- Avatar: a local:PeerAvatar shown in a ContentControl, which sets the size -->
+    <DataTemplate x:Key="AvatarTemplate">
+        <Grid>
+            <Ellipse Fill="{Binding Color}" />
+            <Viewbox Margin="4">
+                <TextBlock Width="20" Height="20" FontSize="14" FontWeight="SemiBold" Foreground="White"
+                           TextAlignment="Center" Text="{Binding Initial}" />
+            </Viewbox>
+            <Ellipse Fill="{Binding Picture}" />
+        </Grid>
+    </DataTemplate>
+    <Style x:Key="Avatar" TargetType="ContentControl">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="ContentTemplate" Value="{StaticResource AvatarTemplate}" />
+    </Style>
+
+    <!-- Chat: a local:ChatEntry, on the left for other players and on the right for this one -->
+    <DataTemplate x:Key="ChatTemplate">
+        <DockPanel x:Name="Row" Margin="4,1" HorizontalAlignment="Left" LastChildFill="False">
+            <ContentControl x:Name="Picture" DockPanel.Dock="Left" Style="{StaticResource Avatar}"
+                            Margin="0,0,8,0" VerticalAlignment="Bottom" Content="{Binding Sender}"
+                            ToolTip="{Binding Sender.Name}" />
+            <StackPanel DockPanel.Dock="Left" MaxWidth="440">
+                <TextBlock x:Name="Heading" Margin="4,8,4,2" FontSize="11" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource MutedBrush}"><Run x:Name="SenderName"
+                           FontWeight="SemiBold" Text="{Binding Sender.Name, Mode=OneWay}" /><Run
+                           x:Name="Private" /><Run x:Name="ReceiverName" /><Run
+                           x:Name="Dot" Text=" · " /><Run Text="{Binding Time, Mode=OneWay}" /></TextBlock>
+                <Border x:Name="Bubble" Padding="12,7" CornerRadius="14" HorizontalAlignment="Left"
+                        Background="{StaticResource WindowBrush}" BorderThickness="1"
+                        BorderBrush="{StaticResource WindowBrush}" ToolTip="{Binding FullTime}">
+                    <TextBlock x:Name="Message" Text="{Binding Text}" TextWrapping="Wrap"
+                               Foreground="{StaticResource TextBrush}" />
+                </Border>
+            </StackPanel>
+        </DockPanel>
+        <DataTemplate.Triggers>
+            <DataTrigger Binding="{Binding StartsGroup}" Value="False">
+                <Setter TargetName="Heading" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding EndsGroup}" Value="False">
+                <Setter TargetName="Picture" Property="Visibility" Value="Hidden" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsPrivate}" Value="True">
+                <Setter TargetName="Private" Property="Text" Value=" · Riêng" />
+                <Setter TargetName="Bubble" Property="Background" Value="{StaticResource AccentSoftBrush}" />
+                <Setter TargetName="Bubble" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                <Setter TargetName="Row" Property="ToolTip" Value="Nhấp đúp để trả lời riêng" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Mine}" Value="True">
+                <Setter TargetName="Row" Property="HorizontalAlignment" Value="Right" />
+                <Setter TargetName="Picture" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Heading" Property="HorizontalAlignment" Value="Right" />
+                <Setter TargetName="SenderName" Property="Text" Value="Bạn" />
+                <Setter TargetName="Bubble" Property="HorizontalAlignment" Value="Right" />
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Mine}" Value="True" />
+                    <Condition Binding="{Binding IsPrivate}" Value="False" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="Bubble" Property="Background" Value="{StaticResource AccentBrush}" />
+                <Setter TargetName="Bubble" Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+                <Setter TargetName="Message" Property="Foreground" Value="White" />
+            </MultiDataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Mine}" Value="True" />
+                    <Condition Binding="{Binding IsPrivate}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter TargetName="Private" Property="Text" Value=" · Riêng tới " />
+                <Setter TargetName="ReceiverName" Property="Text" Value="{Binding Receiver.Name, Mode=OneWay}" />
+            </MultiDataTrigger>
+        </DataTemplate.Triggers>
+    </DataTemplate>
+    <Style x:Key="ChatRow" TargetType="ListBoxItem">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border Background="Transparent">
+                        <ContentPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Menu -->
     <Style x:Key="NavEntry" TargetType="ListBoxItem">
         <Setter Property="Cursor" Value="Hand" />

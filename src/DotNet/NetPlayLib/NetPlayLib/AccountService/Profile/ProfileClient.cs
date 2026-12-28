@@ -1,3 +1,4 @@
+using System.Net;
 using NetPlayLib.AccountService.Session;
 
 namespace NetPlayLib.AccountService.Profile;
@@ -8,6 +9,8 @@ namespace NetPlayLib.AccountService.Profile;
 public sealed partial class ProfileClient
 {
     #region Fields
+
+    private const string AvatarPath = "api/v1/me/avatar";
 
     private readonly AccountSession session;
 
@@ -74,6 +77,76 @@ public sealed partial class ProfileClient
             .ConfigureAwait(false);
         return AccountClient.Read<ProfileData>(response);
     }
+
+    #endregion
+
+    #region Avatar
+
+    /// <inheritdoc cref="GetAvatarAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public byte[]? GetAvatar() =>
+        Task.Run(() => GetAvatarAsync()).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Downloads the avatar. Keep it in memory and call this again only after the avatar changes.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <returns>A JPEG file of at most 256×256 pixels, not always square, or null when the player has no avatar.</returns>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
+    public async Task<byte[]?> GetAvatarAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await session.GetImageAsync(AvatarPath, cancellationToken).ConfigureAwait(false);
+        }
+        catch (AccountException error) when (error is
+            { StatusCode: HttpStatusCode.NotFound, ErrorCode: "NOT_FOUND" })
+        {
+            return null;
+        }
+    }
+
+    /// <inheritdoc cref="SetAvatarAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void SetAvatar(byte[] image) =>
+        Task.Run(() => SetAvatarAsync(image)).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Uploads an avatar, replacing the current one. The server shrinks it to fit within 256×256 pixels, keeps its
+    /// proportions and stores it as JPEG. It ignores EXIF orientation, so rotate photos upright first.
+    /// </summary>
+    /// <remarks>The server allows 20 uploads per hour, rejected images included.</remarks>
+    /// <param name="image">The bytes of a JPEG or PNG file, at most 2 MB and 2048×2048 pixels.</param>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="System.ArgumentNullException"><paramref name="image"/> is null.</exception>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
+    public Task SetAvatarAsync(byte[] image, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        return session.SendAsync(HttpMethod.Put, AvatarPath, image, cancellationToken);
+    }
+
+    /// <inheritdoc cref="RemoveAvatarAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public void RemoveAvatar() =>
+        Task.Run(() => RemoveAvatarAsync()).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Removes the avatar. It also succeeds when there is none.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the operation.</param>
+    /// <exception cref="AccountException">The server rejected the request, or sign-in is required again (<c>INVALID_TOKEN</c>). Match on <see cref="AccountException.ErrorCode"/>.</exception>
+    /// <exception cref="System.Net.Http.HttpRequestException">The server could not be reached.</exception>
+    /// <exception cref="System.OperationCanceledException">The call was canceled through <paramref name="cancellationToken"/>, or the HTTP client timed out.</exception>
+    /// <exception cref="System.Text.Json.JsonException">The response could not be read.</exception>
+    public Task RemoveAvatarAsync(CancellationToken cancellationToken = default) =>
+        session.SendAsync(HttpMethod.Delete, AvatarPath, null, cancellationToken);
 
     #endregion
 

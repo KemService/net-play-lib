@@ -33,22 +33,27 @@ internal sealed class AccountSession
 
     #region Requests
 
-    internal async Task<JsonElement> SendAsync(HttpMethod method, string path, object? body,
-        CancellationToken cancellationToken)
+    internal Task<JsonElement> SendAsync(HttpMethod method, string path, object? body,
+        CancellationToken cancellationToken) =>
+        SendAsync(accessToken => client.SendAsync(method, path, body, accessToken, cancellationToken),
+            cancellationToken);
+
+    internal Task<byte[]> GetImageAsync(string path, CancellationToken cancellationToken) =>
+        SendAsync(accessToken => client.GetImageAsync(path, accessToken, cancellationToken), cancellationToken);
+
+    private async Task<T> SendAsync<T>(Func<string?, Task<T>> send, CancellationToken cancellationToken)
     {
         var snapshot = await EnsureAccessTokenAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await client.SendAsync(method, path, body, snapshot.AccessToken, cancellationToken)
-                .ConfigureAwait(false);
+            return await send(snapshot.AccessToken).ConfigureAwait(false);
         }
         catch (AccountException error) when (error.IsInvalidToken)
         {
             snapshot = await EnsureAccessTokenAsync(snapshot.AccessToken, cancellationToken).ConfigureAwait(false);
             try
             {
-                return await client.SendAsync(method, path, body, snapshot.AccessToken, cancellationToken)
-                    .ConfigureAwait(false);
+                return await send(snapshot.AccessToken).ConfigureAwait(false);
             }
             catch (AccountException retryError) when (retryError.IsInvalidToken)
             {

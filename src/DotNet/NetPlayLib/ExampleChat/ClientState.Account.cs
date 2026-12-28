@@ -13,6 +13,9 @@ public sealed partial class ClientState
     public User? User { get; private set; }
     public ProfileData? Profile { get; private set; }
 
+    /// <summary>The JPEG of the signed-in player, or <c>null</c>. Read again only after it changes.</summary>
+    public byte[]? Avatar { get; private set; }
+
     public User SignedIn => User ?? throw new InvalidOperationException("Chưa đăng nhập.");
 
     /// <summary>The saved session of the current profile.</summary>
@@ -50,6 +53,11 @@ public sealed partial class ClientState
             await DisconnectAsync();
             User = await signIn();
             ShowProfile(await User.Profile.GetAsync());
+            // Playing does not depend on the picture.
+            var avatar = await User.Profile.TryGetAvatarAsync();
+            Avatar = avatar.Value;
+            if (!avatar.Success)
+                Log($"Không tải được avatar. {Ui.Describe(avatar.Exception!)}");
             Log($"Đã đăng nhập: {Profile!.DisplayName} ({Profile.Id}).");
             Notify();
             await ConnectAsync();
@@ -61,6 +69,19 @@ public sealed partial class ClientState
     {
         Profile = profile;
         Notify();
+    }
+
+    /// <summary>Uploads the picture and keeps the copy the server made of it.</summary>
+    public async Task SetAvatarAsync(byte[] image)
+    {
+        await SignedIn.Profile.SetAvatarAsync(image);
+        Avatar = await SignedIn.Profile.GetAvatarAsync();
+    }
+
+    public async Task RemoveAvatarAsync()
+    {
+        await SignedIn.Profile.RemoveAvatarAsync();
+        Avatar = null;
     }
 
     public async Task LogoutAsync()
@@ -84,6 +105,7 @@ public sealed partial class ClientState
     {
         User = null;
         Profile = null;
+        Avatar = null;
         Page = AppPage.SignIn;
         RoomView.ForgetSeat();
     }

@@ -4,10 +4,20 @@ namespace NetPlayLib.AccountService.Identity;
 
 public sealed class IdentityClient
 {
+    #region Fields
+
     private const string Path = "api/v1/auth/identities";
     private readonly AccountSession session;
 
+    #endregion
+
+    #region Constructors
+
     internal IdentityClient(AccountSession session) => this.session = session;
+
+    #endregion
+
+    #region Identities
 
     /// <inheritdoc cref="GetAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -44,4 +54,6 @@ public sealed class IdentityClient
         object body = currentPassword is null ? new { provider } : new { provider, currentPassword };
         return session.SendAsync(HttpMethod.Delete, Path, body, cancellationToken);
     }
+
+    #endregion
 }

@@ -6,9 +6,19 @@ namespace NetPlayLib.AccountService.GameData;
 
 public sealed class GameDataClient
 {
+    #region Fields
+
     private readonly AccountSession session;
 
+    #endregion
+
+    #region Constructors
+
     internal GameDataClient(AccountSession session) => this.session = session;
+
+    #endregion
+
+    #region Game data
 
     /// <inheritdoc cref="GetAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -45,5 +55,7 @@ public sealed class GameDataClient
             throw new GameDataConflictException(error, Client.Read<GameDataSnapshot>(error.ErrorData));
         }
     }
+
+    #endregion
 }
 

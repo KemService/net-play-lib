@@ -8,6 +8,8 @@ namespace NetPlayLib.GameMatchMaking.Protocol;
 
 internal static class MatchmakingFrameCodec
 {
+    #region Fields
+
     internal const int HeaderSize = 3;
 
     private static readonly JsonSerializerOptions Json = StrictJson.Apply(new()
@@ -15,6 +17,10 @@ internal static class MatchmakingFrameCodec
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
     });
+
+    #endregion
+
+    #region Encoding
 
     internal static byte[] Command(MatchmakingOpcode opcode, uint requestId, object data) =>
         Frame(opcode, JsonSerializer.SerializeToUtf8Bytes(new { requestId, data }, Json));
@@ -26,6 +32,10 @@ internal static class MatchmakingFrameCodec
         payload.CopyTo(frame.AsSpan(HeaderSize));
         return frame;
     }
+
+    #endregion
+
+    #region Decoding
 
     internal static T Read<T>(JsonElement data)
     {
@@ -58,4 +68,6 @@ internal static class MatchmakingFrameCodec
         };
 
     private static bool HasNoNull<T>(IReadOnlyList<T> items) => items.All(item => item is not null);
+
+    #endregion
 }

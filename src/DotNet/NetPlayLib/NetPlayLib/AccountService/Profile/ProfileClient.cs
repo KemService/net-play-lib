@@ -4,9 +4,19 @@ namespace NetPlayLib.AccountService.Profile;
 
 public sealed class ProfileClient
 {
+    #region Fields
+
     private readonly AccountSession session;
 
+    #endregion
+
+    #region Constructors
+
     internal ProfileClient(AccountSession session) => this.session = session;
+
+    #endregion
+
+    #region Profile
 
     /// <inheritdoc cref="GetAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -42,6 +52,10 @@ public sealed class ProfileClient
         return Client.Read<ProfileData>(response);
     }
 
+    #endregion
+
+    #region Email verification
+
     /// <inheritdoc cref="RequestEmailVerificationAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public void RequestEmailVerification(string? currentPassword = null) =>
@@ -61,5 +75,7 @@ public sealed class ProfileClient
 
     public Task VerifyEmailAsync(string code, CancellationToken cancellationToken = default) =>
         session.SendAsync(HttpMethod.Post, "api/v1/me/email/verify", new { code }, cancellationToken);
+
+    #endregion
 }
 

@@ -4,6 +4,8 @@ namespace NetPlayLib.GameMatchMaking.Custom;
 
 public sealed partial class CustomMatchClient
 {
+    #region Management
+
     /// <inheritdoc cref="KickMemberAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public void KickMember(string gameId, string customMatchId, string memberId) =>
@@ -30,4 +32,6 @@ public sealed partial class CustomMatchClient
     public Task ChangeTeamAsync(string gameId, string customMatchId, int team,
         CancellationToken cancellationToken = default) =>
         connection.CommandAsync(MatchmakingOpcode.ChangeCustomMatchTeam, new { gameId, customMatchId, team }, cancellationToken);
+
+    #endregion
 }

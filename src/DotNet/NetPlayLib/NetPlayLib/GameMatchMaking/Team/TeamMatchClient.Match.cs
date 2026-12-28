@@ -4,6 +4,8 @@ namespace NetPlayLib.GameMatchMaking.Team;
 
 public sealed partial class TeamMatchClient
 {
+    #region Matching
+
     /// <inheritdoc cref="FindAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public void Find(string gameId) =>
@@ -39,4 +41,6 @@ public sealed partial class TeamMatchClient
     public Task ReturnAsync(string gameId,
         CancellationToken cancellationToken = default) =>
         connection.CommandAsync(MatchmakingOpcode.TeamMatchReturn, new { gameId }, cancellationToken);
+
+    #endregion
 }

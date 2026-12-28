@@ -11,17 +11,9 @@ namespace NetPlayLib;
 
 public sealed class User
 {
-    private readonly AccountSession session;
+    #region Fields
 
-    internal User(AccountSession session)
-    {
-        this.session = session;
-        Profile = new ProfileClient(session);
-        GameData = new GameDataClient(session);
-        Sessions = new SessionClient(session);
-        Identities = new IdentityClient(session);
-        Password = new PasswordClient(session);
-    }
+    private readonly AccountSession session;
 
     public Uri AccountServiceUrl => session.AccountServiceUrl;
     public bool IsGuest => session.IsGuest;
@@ -35,6 +27,24 @@ public sealed class User
     public SessionClient Sessions { get; }
     public IdentityClient Identities { get; }
     public PasswordClient Password { get; }
+
+    #endregion
+
+    #region Constructors
+
+    internal User(AccountSession session)
+    {
+        this.session = session;
+        Profile = new ProfileClient(session);
+        GameData = new GameDataClient(session);
+        Sessions = new SessionClient(session);
+        Identities = new IdentityClient(session);
+        Password = new PasswordClient(session);
+    }
+
+    #endregion
+
+    #region Matchmaking
 
     /// <inheritdoc cref="ConnectMatchmakingAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -60,6 +70,10 @@ public sealed class User
             credentials.AccessToken ?? throw new InvalidOperationException("An account access token is required."),
             cancellationToken);
     }
+
+    #endregion
+
+    #region Account
 
     /// <inheritdoc cref="LogoutAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -89,5 +103,7 @@ public sealed class User
         string? provider = null, string? token = null, string? authorizationCode = null,
         CancellationToken cancellationToken = default) =>
         session.RequestDeletionAsync(currentPassword, provider, token, authorizationCode, cancellationToken);
+
+    #endregion
 }
 

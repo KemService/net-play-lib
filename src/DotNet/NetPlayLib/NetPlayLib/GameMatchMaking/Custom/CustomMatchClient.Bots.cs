@@ -4,6 +4,8 @@ namespace NetPlayLib.GameMatchMaking.Custom;
 
 public sealed partial class CustomMatchClient
 {
+    #region Bots
+
     /// <inheritdoc cref="AddBotAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public void AddBot(string gameId, string customMatchId, int? team = null) =>
@@ -21,4 +23,6 @@ public sealed partial class CustomMatchClient
     public Task RemoveBotAsync(string gameId, string customMatchId, string memberId,
         CancellationToken cancellationToken = default) =>
         connection.CommandAsync(MatchmakingOpcode.RemoveCustomMatchBot, new { gameId, customMatchId, memberId }, cancellationToken);
+
+    #endregion
 }

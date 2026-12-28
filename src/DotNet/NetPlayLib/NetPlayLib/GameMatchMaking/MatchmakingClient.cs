@@ -7,7 +7,18 @@ namespace NetPlayLib.GameMatchMaking;
 
 public sealed class MatchmakingClient : IDisposable, IAsyncDisposable
 {
+    #region Fields
+
     private readonly MatchmakingConnection connection;
+
+    public SoloMatchClient Solo { get; }
+    public TeamMatchClient Team { get; }
+    public CustomMatchClient Custom { get; }
+    public string UserId => connection.UserId;
+
+    #endregion
+
+    #region Constructors
 
     private MatchmakingClient(MatchmakingConnection connection)
     {
@@ -17,10 +28,9 @@ public sealed class MatchmakingClient : IDisposable, IAsyncDisposable
         Custom = new CustomMatchClient(connection);
     }
 
-    public SoloMatchClient Solo { get; }
-    public TeamMatchClient Team { get; }
-    public CustomMatchClient Custom { get; }
-    public string UserId => connection.UserId;
+    #endregion
+
+    #region Events
 
     /// <summary>Reads events in wire order. Use a single consumer per connection.</summary>
     public IAsyncEnumerable<MatchmakingEvent> ReadEventsAsync(CancellationToken cancellationToken = default) =>
@@ -41,6 +51,10 @@ public sealed class MatchmakingClient : IDisposable, IAsyncDisposable
             Task.Run(async () => await reader.DisposeAsync()).GetAwaiter().GetResult();
         }
     }
+
+    #endregion
+
+    #region Connection
 
     /// <inheritdoc cref="ConnectAnonymouslyAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -67,8 +81,14 @@ public sealed class MatchmakingClient : IDisposable, IAsyncDisposable
         }
     }
 
+    #endregion
+
+    #region Disposal
+
     public void Dispose() =>
         Task.Run(async () => await DisposeAsync()).GetAwaiter().GetResult();
 
     public ValueTask DisposeAsync() => connection.DisposeAsync();
+
+    #endregion
 }

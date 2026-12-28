@@ -6,6 +6,8 @@ namespace NetPlayLib.GameMatchMaking.Connection;
 
 internal sealed partial class MatchmakingConnection
 {
+    #region Receiving
+
     private async Task ReceiveAsync()
     {
         var buffer = new byte[4096];
@@ -62,12 +64,6 @@ internal sealed partial class MatchmakingConnection
         Publish(MatchmakingEventRouter.Read(opcode, json.RootElement.GetProperty("data")));
     }
 
-    private void Publish(MatchmakingEvent message)
-    {
-        if (!events.Writer.TryWrite(message) && Volatile.Read(ref stopped) == 0)
-            throw new IOException("The matchmaking event reader is not keeping up.");
-    }
-
     private void HandleResponse(MatchmakingResponse response)
     {
         if (response.RequestId is not { } requestId)
@@ -87,4 +83,16 @@ internal sealed partial class MatchmakingConnection
         else
             pending.TrySetException(new MatchmakingException(response.Action, response.ErrorCode, response.ErrorMessage));
     }
+
+    #endregion
+
+    #region Events
+
+    private void Publish(MatchmakingEvent message)
+    {
+        if (!events.Writer.TryWrite(message) && Volatile.Read(ref stopped) == 0)
+            throw new IOException("The matchmaking event reader is not keeping up.");
+    }
+
+    #endregion
 }

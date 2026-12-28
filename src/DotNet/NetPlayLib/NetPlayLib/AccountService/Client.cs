@@ -9,7 +9,10 @@ namespace NetPlayLib.AccountService;
 
 public sealed class Client
 {
+    #region Fields
+
     private static readonly HttpClient DefaultHttpClient = new(new HttpClientHandler { AllowAutoRedirect = false });
+
     private static readonly JsonSerializerOptions JsonOptions = StrictJson.Apply(new(JsonSerializerDefaults.Web)
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
@@ -17,6 +20,12 @@ public sealed class Client
 
     private readonly HttpClient httpClient;
     private readonly ISessionStore? sessionStore;
+
+    public Uri AccountServiceUrl { get; }
+
+    #endregion
+
+    #region Constructors
 
     /// <param name="accountServiceUrl">The public base URL of the selected provider.</param>
     /// <param name="sessionStore">Optional storage dedicated to one account at one provider.</param>
@@ -44,7 +53,9 @@ public sealed class Client
     {
     }
 
-    public Uri AccountServiceUrl { get; }
+    #endregion
+
+    #region Sign in
 
     /// <inheritdoc cref="LoginAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -121,6 +132,10 @@ public sealed class Client
         return (user, created);
     }
 
+    #endregion
+
+    #region Password reset
+
     /// <inheritdoc cref="RequestPasswordResetAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public void RequestPasswordReset(string email) =>
@@ -140,6 +155,10 @@ public sealed class Client
         SendAsync(HttpMethod.Post, "api/v1/auth/password/reset", new { email, code, newPassword }, null,
             cancellationToken);
 
+    #endregion
+
+    #region Health
+
     /// <inheritdoc cref="CheckHealthAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public string CheckHealth() =>
@@ -151,6 +170,10 @@ public sealed class Client
             .ConfigureAwait(false);
         return Read<HealthResponse>(response).Status;
     }
+
+    #endregion
+
+    #region Session restore
 
     /// <inheritdoc cref="ContinueSessionAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -178,6 +201,10 @@ public sealed class Client
             return null;
         }
     }
+
+    #endregion
+
+    #region HTTP
 
     private async Task<User> SignInAsync(string path, object body, CancellationToken cancellationToken)
     {
@@ -227,12 +254,18 @@ public sealed class Client
     internal static T Read<T>(JsonElement value) =>
         value.Deserialize<T>(JsonOptions) ?? throw new JsonException("The Account Service response has no data.");
 
+    #endregion
+
+    #region Nested types
+
     private sealed record HealthResponse(string Status);
 
     private sealed record Envelope(bool Success, string? ErrorCode, string? ErrorMessage, JsonElement Data);
 
     internal sealed record TokenResponse(string AccessToken, string RefreshToken, int ExpiresIn, string? GuestToken)
     {
+        #region Methods
+
         internal SessionData ToSessionData(Uri url, string? guestToken)
         {
             if (string.IsNullOrWhiteSpace(AccessToken) || string.IsNullOrWhiteSpace(RefreshToken) || ExpiresIn <= 0)
@@ -243,6 +276,10 @@ public sealed class Client
         }
 
         public override string ToString() => nameof(TokenResponse);
+
+        #endregion
     }
+
+    #endregion
 }
 

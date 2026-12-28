@@ -5,6 +5,8 @@ namespace NetPlayLib.GameMatchMaking.Team;
 
 public sealed partial class TeamMatchClient
 {
+    #region Membership
+
     /// <inheritdoc cref="CreateAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public void Create(string gameId, string mode, string? region = null, JsonElement? userData = null) =>
@@ -31,4 +33,6 @@ public sealed partial class TeamMatchClient
     public Task LeaveAsync(string gameId,
         CancellationToken cancellationToken = default) =>
         connection.CommandAsync(MatchmakingOpcode.LeaveTeamMatch, new { gameId }, cancellationToken);
+
+    #endregion
 }

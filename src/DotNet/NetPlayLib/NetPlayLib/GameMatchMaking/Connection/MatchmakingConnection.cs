@@ -8,13 +8,17 @@ namespace NetPlayLib.GameMatchMaking.Connection;
 
 internal sealed partial class MatchmakingConnection : IAsyncDisposable
 {
+    #region Fields
+
     private readonly MatchmakingOptions options;
     private readonly ClientWebSocket socket = new();
     private readonly CancellationTokenSource lifetime = new();
     private readonly SemaphoreSlim sendLock = new(1);
     private readonly ConcurrentDictionary<uint, TaskCompletionSource<JsonElement>> requests = new();
+
     private readonly Channel<MatchmakingEvent> events = Channel.CreateBounded<MatchmakingEvent>(
         new BoundedChannelOptions(1024) { SingleReader = true });
+
     private readonly object disposeLock = new();
     private Task? disposeTask;
     private Task receiveLoop = Task.CompletedTask;
@@ -22,6 +26,12 @@ internal sealed partial class MatchmakingConnection : IAsyncDisposable
     private long nextRequestId;
     private int stopped;
     private int unansweredPings;
+
+    internal string UserId { get; private set; } = "";
+
+    #endregion
+
+    #region Constructors
 
     internal MatchmakingConnection(MatchmakingOptions options)
     {
@@ -37,7 +47,9 @@ internal sealed partial class MatchmakingConnection : IAsyncDisposable
         socket.Options.AddSubProtocol("mm.v1");
     }
 
-    internal string UserId { get; private set; } = "";
+    #endregion
+
+    #region Lifecycle
 
     internal async Task OpenAsync(string? accessToken, CancellationToken cancellationToken)
     {
@@ -53,8 +65,43 @@ internal sealed partial class MatchmakingConnection : IAsyncDisposable
         heartbeat = HeartbeatAsync();
     }
 
-    internal IAsyncEnumerable<MatchmakingEvent> ReadEventsAsync(CancellationToken cancellationToken) =>
-        events.Reader.ReadAllAsync(cancellationToken);
+    private void Stop(Exception? error)
+    {
+        if (Interlocked.Exchange(ref stopped, 1) != 0)
+            return;
+
+        lifetime.Cancel();
+        socket.Abort();
+        foreach (var request in requests.Values)
+            request.TrySetException(error ?? new IOException("The matchmaking connection is closed."));
+        events.Writer.TryComplete(error);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        lock (disposeLock)
+            return new ValueTask(disposeTask ??= DisposeCoreAsync());
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        Stop(null);
+        await Task.WhenAll(receiveLoop, heartbeat).ConfigureAwait(false);
+        await sendLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            socket.Dispose();
+            lifetime.Dispose();
+        }
+        finally
+        {
+            sendLock.Release();
+        }
+    }
+
+    #endregion
+
+    #region Commands
 
     internal async Task<JsonElement> CommandAsync(MatchmakingOpcode opcode, object data,
         CancellationToken cancellationToken)
@@ -104,37 +151,12 @@ internal sealed partial class MatchmakingConnection : IAsyncDisposable
         }
     }
 
-    private void Stop(Exception? error)
-    {
-        if (Interlocked.Exchange(ref stopped, 1) != 0)
-            return;
+    #endregion
 
-        lifetime.Cancel();
-        socket.Abort();
-        foreach (var request in requests.Values)
-            request.TrySetException(error ?? new IOException("The matchmaking connection is closed."));
-        events.Writer.TryComplete(error);
-    }
+    #region Events
 
-    public ValueTask DisposeAsync()
-    {
-        lock (disposeLock)
-            return new ValueTask(disposeTask ??= DisposeCoreAsync());
-    }
+    internal IAsyncEnumerable<MatchmakingEvent> ReadEventsAsync(CancellationToken cancellationToken) =>
+        events.Reader.ReadAllAsync(cancellationToken);
 
-    private async Task DisposeCoreAsync()
-    {
-        Stop(null);
-        await Task.WhenAll(receiveLoop, heartbeat).ConfigureAwait(false);
-        await sendLock.WaitAsync().ConfigureAwait(false);
-        try
-        {
-            socket.Dispose();
-            lifetime.Dispose();
-        }
-        finally
-        {
-            sendLock.Release();
-        }
-    }
+    #endregion
 }

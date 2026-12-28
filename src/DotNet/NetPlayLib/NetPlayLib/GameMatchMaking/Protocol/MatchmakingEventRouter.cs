@@ -7,6 +7,8 @@ namespace NetPlayLib.GameMatchMaking.Protocol;
 
 internal static class MatchmakingEventRouter
 {
+    #region Routing
+
     internal static MatchmakingEvent Read(MatchmakingOpcode opcode, JsonElement data) =>
         opcode switch
         {
@@ -23,4 +25,6 @@ internal static class MatchmakingEventRouter
             MatchmakingOpcode.CustomMatchStartFailed => MatchmakingFrameCodec.Read<CustomMatchStartFailed>(data),
             _ => new UnknownMatchmakingEvent((byte)opcode, data.Clone())
         };
+
+    #endregion
 }

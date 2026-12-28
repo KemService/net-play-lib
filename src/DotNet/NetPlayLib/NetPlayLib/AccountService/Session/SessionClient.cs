@@ -2,10 +2,20 @@ namespace NetPlayLib.AccountService.Session;
 
 public sealed class SessionClient
 {
+    #region Fields
+
     internal const string Path = "api/v1/auth/sessions";
     private readonly Session session;
 
+    #endregion
+
+    #region Constructors
+
     internal SessionClient(Session session) => this.session = session;
+
+    #endregion
+
+    #region Sessions
 
     /// <inheritdoc cref="ListAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -34,4 +44,6 @@ public sealed class SessionClient
 
     public Task RevokeOthersAsync(CancellationToken cancellationToken = default) =>
         session.SendAsync(HttpMethod.Delete, Path, null, cancellationToken);
+
+    #endregion
 }

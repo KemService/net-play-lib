@@ -4,6 +4,8 @@ namespace NetPlayLib.GameMatchMaking.Custom;
 
 public sealed partial class CustomMatchClient
 {
+    #region Matching
+
     /// <inheritdoc cref="StartAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public void Start(string gameId, string customMatchId) =>
@@ -30,4 +32,6 @@ public sealed partial class CustomMatchClient
     public Task ReturnAsync(string gameId, string customMatchId,
         CancellationToken cancellationToken = default) =>
         connection.CommandAsync(MatchmakingOpcode.CustomMatchReturn, new { gameId, customMatchId }, cancellationToken);
+
+    #endregion
 }

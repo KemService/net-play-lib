@@ -6,9 +6,19 @@ namespace NetPlayLib.GameMatchMaking.Solo;
 
 public sealed class SoloMatchClient
 {
+    #region Fields
+
     private readonly MatchmakingConnection connection;
 
+    #endregion
+
+    #region Constructors
+
     internal SoloMatchClient(MatchmakingConnection connection) => this.connection = connection;
+
+    #endregion
+
+    #region Matching
 
     /// <inheritdoc cref="FindAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -27,4 +37,6 @@ public sealed class SoloMatchClient
     public Task CancelAsync(string? ticketId = null,
         CancellationToken cancellationToken = default) =>
         connection.CommandAsync(MatchmakingOpcode.CancelSoloMatch, new { ticketId }, cancellationToken);
+
+    #endregion
 }

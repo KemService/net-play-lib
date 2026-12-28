@@ -6,6 +6,8 @@ namespace NetPlayLib.Utils;
 /// <summary>Rejects server payloads that do not match the nullability of the types they are read into.</summary>
 internal static class StrictJson
 {
+    #region Serialization options
+
     internal static JsonSerializerOptions Apply(JsonSerializerOptions options)
     {
         options.RespectNullableAnnotations = true;
@@ -26,4 +28,6 @@ internal static class StrictJson
                 property.IsRequired = !property.IsSetNullable;
         }
     }
+
+    #endregion
 }

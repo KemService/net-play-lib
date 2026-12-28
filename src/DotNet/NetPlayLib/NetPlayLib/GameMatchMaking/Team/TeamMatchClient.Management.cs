@@ -4,6 +4,8 @@ namespace NetPlayLib.GameMatchMaking.Team;
 
 public sealed partial class TeamMatchClient
 {
+    #region Management
+
     /// <inheritdoc cref="RotateInviteCodeAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public void RotateInviteCode(string gameId) =>
@@ -21,4 +23,6 @@ public sealed partial class TeamMatchClient
     public Task KickMemberAsync(string gameId, string memberId,
         CancellationToken cancellationToken = default) =>
         connection.CommandAsync(MatchmakingOpcode.KickTeamMatchMember, new { gameId, memberId }, cancellationToken);
+
+    #endregion
 }

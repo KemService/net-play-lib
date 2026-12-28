@@ -3,13 +3,23 @@ namespace NetPlayLib.AccountService.Session;
 /// <summary>A saved account session that can be passed back to the library without handling its tokens.</summary>
 public sealed class SavedSession
 {
-    private readonly SessionData data;
+    #region Fields
 
-    internal SavedSession(SessionData data) => this.data = data;
+    private readonly SessionData data;
 
     public Uri AccountServiceUrl => data.AccountServiceUrl;
     public bool IsGuest => data.GuestToken is not null;
     internal string? GuestToken => data.GuestToken;
+
+    #endregion
+
+    #region Constructors
+
+    internal SavedSession(SessionData data) => this.data = data;
+
+    #endregion
+
+    #region Loading
 
     /// <inheritdoc cref="LoadAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -25,5 +35,11 @@ public sealed class SavedSession
         return data is null ? null : new SavedSession(data);
     }
 
+    #endregion
+
+    #region Methods
+
     public override string ToString() => nameof(SavedSession);
+
+    #endregion
 }

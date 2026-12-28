@@ -5,7 +5,13 @@ namespace NetPlayLib.GameMatchMaking.Connection;
 
 internal sealed partial class MatchmakingConnection
 {
+    #region Fields
+
     private const int MaxUnansweredPings = 3;
+
+    #endregion
+
+    #region Heartbeat
 
     private async Task HeartbeatAsync()
     {
@@ -31,4 +37,6 @@ internal sealed partial class MatchmakingConnection
             Stop(error);
         }
     }
+
+    #endregion
 }

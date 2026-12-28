@@ -4,5 +4,9 @@ public sealed record TeamSnapshot(string GameId, string Mode, string Region, str
     int YouIndex, int LeaderIndex, bool Searching, bool InMatch, string ReadyId, long ReadyDeadline,
     long ExpiresAt, long ReturnBy, string? InviteCode, string? StartError) : MatchmakingEvent
 {
+    #region Methods
+
     public override string ToString() => nameof(TeamSnapshot);
+
+    #endregion
 }

@@ -5,6 +5,8 @@ namespace NetPlayLib.GameMatchMaking.Custom;
 
 public sealed partial class CustomMatchClient
 {
+    #region Membership
+
     /// <inheritdoc cref="CreateAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public void Create(string gameId, string mode, bool? isPublic = null, string? region = null, JsonElement? userData = null) =>
@@ -40,4 +42,6 @@ public sealed partial class CustomMatchClient
     public Task LeaveAsync(string gameId, string customMatchId,
         CancellationToken cancellationToken = default) =>
         connection.CommandAsync(MatchmakingOpcode.LeaveCustomMatch, new { gameId, customMatchId }, cancellationToken);
+
+    #endregion
 }

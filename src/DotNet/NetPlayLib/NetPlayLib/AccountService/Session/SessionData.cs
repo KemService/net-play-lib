@@ -8,6 +8,10 @@ public sealed record SessionData(
     DateTimeOffset AccessTokenExpiresAt,
     string? GuestToken = null)
 {
+    #region Methods
+
     public override string ToString() => nameof(SessionData);
+
+    #endregion
 }
 

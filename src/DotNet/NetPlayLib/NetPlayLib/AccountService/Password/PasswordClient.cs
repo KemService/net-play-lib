@@ -4,9 +4,19 @@ namespace NetPlayLib.AccountService.Password;
 
 public sealed class PasswordClient
 {
+    #region Fields
+
     private readonly AccountSession session;
 
+    #endregion
+
+    #region Constructors
+
     internal PasswordClient(AccountSession session) => this.session = session;
+
+    #endregion
+
+    #region Password
 
     /// <inheritdoc cref="ChangeAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
@@ -25,4 +35,6 @@ public sealed class PasswordClient
 
     public Task SetAsync(string newPassword, CancellationToken cancellationToken = default) =>
         session.SetPasswordAsync(newPassword, null, guestOnly: false, cancellationToken);
+
+    #endregion
 }

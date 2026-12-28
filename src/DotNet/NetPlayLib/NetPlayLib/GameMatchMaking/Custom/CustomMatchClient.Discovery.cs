@@ -4,6 +4,8 @@ namespace NetPlayLib.GameMatchMaking.Custom;
 
 public sealed partial class CustomMatchClient
 {
+    #region Discovery
+
     /// <inheritdoc cref="ListPublicRoomsAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
     public CustomRoomList ListPublicRooms(string gameId, int? page = null, int? pageSize = null) =>
@@ -16,4 +18,6 @@ public sealed partial class CustomMatchClient
             new { gameId, page, pageSize }, cancellationToken).ConfigureAwait(false);
         return MatchmakingFrameCodec.Read<CustomRoomList>(data);
     }
+
+    #endregion
 }

@@ -1,0 +1,156 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using NetPlayLib.AccountService.Session;
+using AccountSession = NetPlayLib.AccountService.Session.Session;
+
+namespace NetPlayLib.AccountService;
+
+public sealed class Client
+{
+    private static readonly HttpClient DefaultHttpClient = new(new HttpClientHandler { AllowAutoRedirect = false });
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+    };
+
+    private readonly HttpClient httpClient;
+    private readonly ISessionStore? sessionStore;
+
+    /// <param name="accountServiceUrl">The public base URL of the selected provider.</param>
+    /// <param name="sessionStore">Optional storage dedicated to one account at one provider.</param>
+    /// <param name="httpClient">Optional transport. Configure it without default credentials or automatic redirects.</param>
+    public Client(Uri accountServiceUrl, ISessionStore? sessionStore = null, HttpClient? httpClient = null)
+    {
+        ArgumentNullException.ThrowIfNull(accountServiceUrl);
+        if (!accountServiceUrl.IsAbsoluteUri ||
+            accountServiceUrl.Scheme is not ("https" or "http") ||
+            accountServiceUrl.UserInfo.Length != 0 ||
+            accountServiceUrl.Query.Length != 0 ||
+            accountServiceUrl.Fragment.Length != 0)
+        {
+            throw new ArgumentException("An absolute HTTP or HTTPS base URL is required.", nameof(accountServiceUrl));
+        }
+
+        AccountServiceUrl = new Uri(accountServiceUrl.AbsoluteUri.TrimEnd('/') + "/");
+        this.sessionStore = sessionStore;
+        this.httpClient = httpClient ?? DefaultHttpClient;
+    }
+
+    public Uri AccountServiceUrl { get; }
+
+    public Task<User> LoginAsync(string userName, string password, CancellationToken cancellationToken = default) =>
+        SignInAsync("api/v1/auth/login", new { username = userName, password }, null, cancellationToken);
+
+    public Task<User> RegisterAsync(string userName, string password, string? displayName = null,
+        string? email = null, CancellationToken cancellationToken = default) =>
+        SignInAsync("api/v1/auth/register", new { username = userName, password, displayName, email },
+            null, cancellationToken);
+
+    public Task<User> LoginGuestAsync(CancellationToken cancellationToken = default) =>
+        SignInAsync("api/v1/auth/guest", new { }, null, cancellationToken);
+
+    /// <summary>Restores one saved session, or returns null when sign-in is required.</summary>
+    public static async Task<User?> ContinueSessionAsync(ISessionStore sessionStore,
+        CancellationToken cancellationToken = default, HttpClient? httpClient = null)
+    {
+        ArgumentNullException.ThrowIfNull(sessionStore);
+        var data = await sessionStore.LoadAsync(cancellationToken).ConfigureAwait(false);
+        if (data is null)
+            return null;
+
+        var client = new Client(data.AccountServiceUrl, sessionStore, httpClient);
+        if (data.RefreshToken is null && data.GuestToken is not null)
+        {
+            try
+            {
+                return await client.SignInAsync("api/v1/auth/guest", new { data.GuestToken },
+                    data.GuestToken, cancellationToken).ConfigureAwait(false);
+            }
+            catch (ApiException error) when (error.StatusCode == HttpStatusCode.Unauthorized &&
+                error.ErrorCode == "INVALID_CREDENTIALS")
+            {
+                await sessionStore.DeleteAsync(CancellationToken.None).ConfigureAwait(false);
+                return null;
+            }
+        }
+
+        var session = new AccountSession(client, sessionStore, data);
+        try
+        {
+            await session.EnsureAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+            return new User(session);
+        }
+        catch (ApiException error) when (error.IsInvalidToken)
+        {
+            return null;
+        }
+    }
+
+    private async Task<User> SignInAsync(string path, object body, string? guestToken,
+        CancellationToken cancellationToken)
+    {
+        var response = await SendAsync(HttpMethod.Post, path, body, null, cancellationToken).ConfigureAwait(false);
+        var tokens = Read<TokenResponse>(response);
+        guestToken = tokens.GuestToken ?? guestToken;
+        if (path == "api/v1/auth/guest" && string.IsNullOrEmpty(guestToken))
+            throw new JsonException("The guest sign-in response did not include a guest token.");
+
+        var data = tokens.ToSessionData(AccountServiceUrl, guestToken);
+        if (sessionStore is not null)
+            await sessionStore.SaveAsync(data, CancellationToken.None).ConfigureAwait(false);
+
+        return new User(new AccountSession(this, sessionStore, data));
+    }
+
+    internal async Task<JsonElement> SendAsync(HttpMethod method, string path, object? body,
+        string? accessToken, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, new Uri(AccountServiceUrl, path));
+        if (accessToken is not null)
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        if (body is not null)
+            request.Content = JsonContent.Create(body, options: JsonOptions);
+
+        using var response = await httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
+        Envelope? envelope;
+        try
+        {
+            envelope = await response.Content.ReadFromJsonAsync<Envelope>(JsonOptions, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (JsonException) when (!response.IsSuccessStatusCode)
+        {
+            throw new ApiException(response.StatusCode, "HTTP_ERROR", null, default);
+        }
+
+        if (!response.IsSuccessStatusCode || envelope?.Success != true)
+        {
+            var code = string.IsNullOrEmpty(envelope?.ErrorCode) ? "HTTP_ERROR" : envelope.ErrorCode;
+            throw new ApiException(response.StatusCode, code, envelope?.ErrorMessage, envelope?.Data ?? default);
+        }
+
+        return envelope.Data;
+    }
+
+    internal static T Read<T>(JsonElement value) =>
+        value.Deserialize<T>(JsonOptions) ?? throw new JsonException("The Account Service response has no data.");
+
+    private sealed record Envelope(bool Success, string? ErrorCode, string? ErrorMessage, JsonElement Data);
+
+    internal sealed record TokenResponse(string AccessToken, string RefreshToken, int ExpiresIn, string? GuestToken)
+    {
+        internal SessionData ToSessionData(Uri url, string? guestToken)
+        {
+            if (string.IsNullOrWhiteSpace(AccessToken) || string.IsNullOrWhiteSpace(RefreshToken) || ExpiresIn <= 0)
+                throw new JsonException("The Account Service response contains an invalid token pair.");
+
+            return new SessionData(url, AccessToken, RefreshToken,
+                DateTimeOffset.UtcNow.AddSeconds(ExpiresIn), guestToken);
+        }
+
+        public override string ToString() => nameof(TokenResponse);
+    }
+}
+

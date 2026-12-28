@@ -1,0 +1,27 @@
+<UserControl x:Class="ExampleChat.Pages.TeamPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="600">
+            <TextBlock x:Name="TitleText" Style="{StaticResource Title}" />
+            <TextBlock x:Name="StatusText" Style="{StaticResource Hint}" />
+            <WrapPanel x:Name="CodePanel">
+                <TextBlock Style="{StaticResource Caption}" Text="Mã mời" />
+                <TextBox x:Name="CodeBox" IsReadOnly="True" MinWidth="160" />
+                <Button Content="Sao chép" Click="CopyCode" />
+            </WrapPanel>
+            <ListBox x:Name="MemberList" MinHeight="120" Margin="3" />
+            <WrapPanel>
+                <Button x:Name="FindButton" Style="{StaticResource Primary}" Content="Tìm trận" Click="Find" />
+                <Button x:Name="ReturnButton" Style="{StaticResource Primary}" Content="Quay lại đội" Click="Return" />
+                <Button Content="Rời đội" Click="Leave" />
+            </WrapPanel>
+            <Expander x:Name="LeaderPanel" Header="Quản lý đội">
+                <WrapPanel>
+                    <Button Content="Kick người đã chọn" Click="Kick" />
+                    <Button Content="Đổi mã mời" Click="RotateCode" />
+                </WrapPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,34 @@
+<UserControl x:Class="ExampleChat.Pages.CustomRoomPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="600">
+            <TextBlock x:Name="TitleText" Style="{StaticResource Title}" />
+            <TextBlock x:Name="StatusText" Style="{StaticResource Hint}" />
+            <WrapPanel x:Name="CodePanel">
+                <TextBlock Style="{StaticResource Caption}" Text="Mã mời" />
+                <TextBox x:Name="CodeBox" IsReadOnly="True" MinWidth="160" />
+                <Button Content="Sao chép" Click="CopyCode" />
+            </WrapPanel>
+            <ListBox x:Name="MemberList" MinHeight="140" Margin="3" />
+            <WrapPanel x:Name="TeamPanel">
+                <TextBlock Style="{StaticResource Caption}" Text="Đội số" />
+                <TextBox x:Name="TeamBox" MinWidth="50" />
+                <Button Content="Đổi đội" Click="ChangeTeam" />
+            </WrapPanel>
+            <WrapPanel>
+                <Button x:Name="StartButton" Style="{StaticResource Primary}" Content="Bắt đầu" Click="Start" />
+                <Button x:Name="ReturnButton" Style="{StaticResource Primary}" Content="Quay lại phòng" Click="Return" />
+                <Button Content="Rời phòng" Click="Leave" />
+            </WrapPanel>
+            <Expander x:Name="HostPanel" Header="Quản lý phòng">
+                <WrapPanel>
+                    <Button Content="Thêm bot (vào đội số ở trên)" Click="AddBot" />
+                    <Button Content="Xoá bot đã chọn" Click="RemoveBot" />
+                    <Button Content="Kick người đã chọn" Click="Kick" />
+                    <Button Content="Đổi mã mời" Click="RotateCode" />
+                </WrapPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

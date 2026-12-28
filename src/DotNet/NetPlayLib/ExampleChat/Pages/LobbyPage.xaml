@@ -1,0 +1,80 @@
+<UserControl x:Class="ExampleChat.Pages.LobbyPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="600">
+            <TextBlock Style="{StaticResource Title}" Text="Sảnh" />
+            <StackPanel x:Name="OfflinePanel">
+                <TextBlock Style="{StaticResource Hint}" Text="Chưa kết nối matchmaking." />
+                <Button Style="{StaticResource Primary}" HorizontalAlignment="Left" Content="Kết nối lại"
+                        Click="Connect" />
+            </StackPanel>
+
+            <StackPanel x:Name="OnlinePanel">
+                <WrapPanel>
+                    <TextBlock Style="{StaticResource Caption}" Text="Game" />
+                    <ComboBox x:Name="GameBox" MinWidth="220" DisplayMemberPath="Name" SelectedValuePath="GameCode"
+                              SelectionChanged="GameChanged" />
+                    <Button Content="Tải lại" Click="Reload" />
+                </WrapPanel>
+                <TextBlock x:Name="NoModeText" Style="{StaticResource Hint}"
+                           Text="Server chưa bật mode nào cho game này. Bật mode trên server rồi bấm Tải lại." />
+                <TextBlock x:Name="BanText" Margin="3" Foreground="Firebrick" FontWeight="SemiBold" TextWrapping="Wrap" />
+
+                <GroupBox Header="Chơi đơn">
+                    <WrapPanel>
+                        <ComboBox x:Name="SoloModeBox" MinWidth="220" DisplayMemberPath="DisplayName"
+                                  SelectedValuePath="ModeId" />
+                        <Button Style="{StaticResource Primary}" Content="Tìm trận" Click="FindSolo" />
+                    </WrapPanel>
+                </GroupBox>
+
+                <GroupBox Header="Đội">
+                    <StackPanel>
+                        <WrapPanel>
+                            <ComboBox x:Name="TeamModeBox" MinWidth="220" DisplayMemberPath="DisplayName"
+                                      SelectedValuePath="ModeId" />
+                            <Button Content="Tạo đội" Click="CreateTeam" />
+                        </WrapPanel>
+                        <WrapPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="Mã mời" />
+                            <TextBox x:Name="TeamCodeBox" MinWidth="160" />
+                            <Button Content="Vào đội" Click="JoinTeam" />
+                        </WrapPanel>
+                    </StackPanel>
+                </GroupBox>
+
+                <GroupBox Header="Phòng tự tạo">
+                    <StackPanel>
+                        <WrapPanel>
+                            <ComboBox x:Name="CustomModeBox" MinWidth="220" DisplayMemberPath="DisplayName"
+                                      SelectedValuePath="ModeId" />
+                            <CheckBox x:Name="PublicBox" Content="Public" IsChecked="True" />
+                            <Button Content="Tạo phòng" Click="CreateCustom" />
+                        </WrapPanel>
+                        <WrapPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="Mã mời" />
+                            <TextBox x:Name="CustomCodeBox" MinWidth="160" />
+                            <Button Content="Vào phòng" Click="JoinByInvite" />
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button Content="Tải phòng public" Click="ListRooms" />
+                            <Button Content="Vào phòng đã chọn" Click="JoinPublicRoom" />
+                        </WrapPanel>
+                        <ListBox x:Name="PublicRoomList" MaxHeight="120" MinHeight="44" Margin="3" />
+                    </StackPanel>
+                </GroupBox>
+
+                <Expander Header="Nâng cao">
+                    <StackPanel>
+                        <DockPanel>
+                            <TextBlock Style="{StaticResource Caption}" Text="user_data (JSON, khi tìm trận hoặc vào phòng)" />
+                            <TextBox x:Name="UserDataBox" />
+                        </DockPanel>
+                        <Button HorizontalAlignment="Left" Content="Ngắt matchmaking" Click="Disconnect" />
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

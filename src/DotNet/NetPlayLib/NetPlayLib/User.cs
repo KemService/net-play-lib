@@ -4,6 +4,7 @@ using NetPlayLib.AccountService.Profile;
 using NetPlayLib.AccountService.Identity;
 using NetPlayLib.AccountService.Password;
 using NetPlayLib.AccountService.Session;
+using NetPlayLib.GameMatchMaking;
 using AccountSession = NetPlayLib.AccountService.Session.Session;
 
 namespace NetPlayLib;
@@ -30,6 +31,20 @@ public sealed class User
     public SessionClient Sessions { get; }
     public IdentityClient Identities { get; }
     public PasswordClient Password { get; }
+
+    /// <inheritdoc cref="ConnectMatchmakingAsync"/>
+    /// <remarks>Blocks the calling thread until the operation completes.</remarks>
+    public MatchmakingClient ConnectMatchmaking(MatchmakingOptions options) =>
+        Task.Run(() => ConnectMatchmakingAsync(options)).GetAwaiter().GetResult();
+
+    public async Task<MatchmakingClient> ConnectMatchmakingAsync(MatchmakingOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var data = await session.EnsureAccessTokenAsync(cancellationToken).ConfigureAwait(false);
+        var accessToken = data.AccessToken ?? throw new InvalidOperationException("An account access token is required.");
+        return await MatchmakingClient.ConnectAsync(options, accessToken, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <inheritdoc cref="LogoutAsync"/>
     /// <remarks>Blocks the calling thread until the operation completes.</remarks>
